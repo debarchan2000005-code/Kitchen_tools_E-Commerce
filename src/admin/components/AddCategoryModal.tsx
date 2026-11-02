@@ -10,7 +10,7 @@ interface Props {
   onClose: () => void;
   category?: any;
 }
-
+..
 export function AddCategoryModal({
   open,
   onClose,
