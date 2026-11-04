@@ -119,7 +119,6 @@ function MessageBanner({ message }: { message: Message }) {
     </div>
   );
 }
-// Always uploads under a brand-new file name; the old file is removed only after the page row is saved.
 function uploadAboutImage(file: Blob, prefix: string, bucket = 'about-images'): Promise<string> {
   return uploadImage(bucket, file, prefix, supabase);
 }

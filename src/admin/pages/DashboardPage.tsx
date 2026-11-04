@@ -108,14 +108,12 @@ export function DashboardPage() {
     getDashboardWidgets()
       .then((w) => live && setWidgets(w))
       .catch(() => {
-        /* dashboard_widgets table not available: every widget simply shows */
       });
     return () => {
       live = false;
     };
   }, [load]);
 
-  // One realtime subscription for the whole page; refreshes are debounced.
   useEffect(() => {
     let timer: number | undefined;
     const refresh = () => {

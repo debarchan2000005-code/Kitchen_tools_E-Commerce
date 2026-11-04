@@ -3,18 +3,6 @@ import { fetchAllRows } from "./adminData";
 import { getOrders, type OrderRow } from "./orders";
 import { normalizeOrderStatus } from "./orderStatus";
 
-/**
- * CUSTOMERS vs USERS
- *  - Customers  = people who shop: registered customer accounts (role !== "admin")
- *                 plus guests who placed an order without an account.
- *  - Users      = system accounts that can sign in to this admin panel
- *                 (role === "admin"). Read-only: roles are not editable here
- *                 because no role-management logic exists in the project and
- *                 changing roles is a privilege-escalation risk.
- *
- * Both come from the same `customers` table, split by its `role` column, so
- * nothing is duplicated and nothing is stored twice.
- */
 
 export interface AccountRow {
   id: string;
@@ -36,9 +24,7 @@ export interface CustomerRecord {
   city: string;
   state: string;
   pincode: string;
-  /** All orders placed (including cancelled). */
   orderCount: number;
-  /** Sum of order totals, excluding cancelled orders. */
   totalSpent: number;
   lastOrder: string | null;
   joined: string | null;
@@ -85,13 +71,12 @@ export function buildCustomers(
     });
   });
 
-  // Newest first so the first order seen for a customer is their latest one.
   const sorted = [...orders].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
 
   sorted.forEach((order) => {
-    if (order.user_id && adminAuthIds.has(order.user_id)) return; // admin's own test orders
+    if (order.user_id && adminAuthIds.has(order.user_id)) return;
 
     const email = (order.customer_email ?? "").trim().toLowerCase();
     const account =
@@ -155,7 +140,6 @@ export async function getCustomers(): Promise<CustomerRecord[]> {
   return buildCustomers(accounts, orders);
 }
 
-/** System users: accounts allowed into the admin panel. */
 export async function getUsers(): Promise<AccountRow[]> {
   const { data, error } = await supabase
     .from("customers")

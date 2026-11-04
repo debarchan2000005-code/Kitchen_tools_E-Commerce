@@ -343,7 +343,6 @@ export function NavbarFooterPage() {
   return (
     <div className="max-w-7xl mx-auto">
 
-      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
         <div>
           <div className="flex items-center gap-3">
@@ -379,7 +378,6 @@ export function NavbarFooterPage() {
         </div>
       )}
 
-      {/* Tabs */}
       <div className="bg-white border border-gray-200 rounded-xl mb-6">
         <div className="flex overflow-x-auto border-b">
           <TabButton
@@ -412,7 +410,6 @@ export function NavbarFooterPage() {
         </div>
       </div>
 
-      {/* NAVBAR */}
       {tab === "navbar" && (
         <div className="space-y-6">
 
@@ -589,7 +586,6 @@ export function NavbarFooterPage() {
         </div>
       )}
 
-      {/* FOOTER */}
       {tab === "footer" && (
         <div className="space-y-6">
 
@@ -730,8 +726,6 @@ export function NavbarFooterPage() {
 
         </div>
       )}
-
-      {/* FOOTER PAGES */}
       {tab === "footer-pages" && (
         <FooterPagesEditor
           pages={settings.footer_pages}
@@ -739,7 +733,6 @@ export function NavbarFooterPage() {
         />
       )}
 
-      {/* FAVICON */}
       {tab === "favicon" && (
         <Section title="Website Favicon">
 
@@ -772,9 +765,6 @@ export function NavbarFooterPage() {
 
         </Section>
       )}
-
-
-      {/* BOTTOM ACTIONS */}
       <div className="mt-8 bg-white border border-gray-200 rounded-xl p-5">
         <div className="flex flex-col sm:flex-row items-center justify-end gap-3">
 

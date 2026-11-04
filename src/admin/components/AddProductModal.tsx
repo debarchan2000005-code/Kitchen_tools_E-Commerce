@@ -424,7 +424,7 @@ export function AddProductModal({ open, onClose, product }: Props) {
           )}
         </div>
 
-        {/* Gallery */}
+        
         <div className="mt-5 border-b pb-5">
           <label className="font-semibold text-lg">Gallery Images</label>
           <p className="text-sm text-gray-500 mb-4">Additional angles and details.</p>

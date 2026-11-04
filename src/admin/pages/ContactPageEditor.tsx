@@ -410,8 +410,6 @@ export function ContactPageEditor() {
           {formSettingsSaving ? 'Saving...' : 'Save Changes'}
         </button>
       </form>
-
-      {/* ============ Get in Touch ============ */}
       <form onSubmit={handleGetInTouchSubmit} className="bg-white rounded-xl border p-6 space-y-5">
         <h2 className="text-lg font-semibold text-gray-900">Get in Touch</h2>
         <MessageBanner message={getInTouchMessage} />
@@ -486,7 +484,6 @@ export function ContactPageEditor() {
         </button>
       </form>
 
-      {/* ============ FAQ Card ============ */}
       <form onSubmit={handleFaqSubmit} className="bg-white rounded-xl border p-6 space-y-5">
         <h2 className="text-lg font-semibold text-gray-900">FAQ Card</h2>
         <MessageBanner message={faqMessage} />

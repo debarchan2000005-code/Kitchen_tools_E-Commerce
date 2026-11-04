@@ -50,7 +50,6 @@ export function MyOrdersPage() {
 
     loadOrders();
 
-    // Realtime updates
     const channel = supabase
       .channel(`my-orders-${user.id}`)
       .on(
@@ -67,7 +66,6 @@ export function MyOrdersPage() {
       )
       .subscribe();
 
-    // Fallback refresh
     const interval = setInterval(loadOrders, 5000);
 
     return () => {

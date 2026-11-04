@@ -216,7 +216,7 @@ export function InvoiceManagementPage() {
       )}
 
       <div className="flex gap-8">
-        {/* Tabs */}
+
         <div className="w-48">
           <div className="space-y-2">
             {[
@@ -242,10 +242,10 @@ export function InvoiceManagementPage() {
           </div>
         </div>
 
-        {/* Content */}
+
         <div className="flex-1">
           <div className="bg-white rounded-lg shadow-lg p-8">
-            {/* Store Information */}
+            
             {activeTab === "store" && (
               <div className="space-y-6">
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">
@@ -440,7 +440,7 @@ export function InvoiceManagementPage() {
               </div>
             )}
 
-            {/* Invoice Numbers */}
+
             {activeTab === "invoice" && (
               <div className="space-y-6">
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">
@@ -547,7 +547,7 @@ export function InvoiceManagementPage() {
               </div>
             )}
 
-            {/* Tax Settings */}
+
             {activeTab === "tax" && (
               <div className="space-y-6">
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">
@@ -673,7 +673,7 @@ export function InvoiceManagementPage() {
               </div>
             )}
 
-            {/* Shipping & Other Charges */}
+
             {activeTab === "charges" && (
               <div className="space-y-6">
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">
@@ -738,7 +738,7 @@ export function InvoiceManagementPage() {
               </div>
             )}
 
-            {/* Appearance */}
+
             {activeTab === "appearance" && (
               <div className="space-y-6">
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">
@@ -796,7 +796,7 @@ export function InvoiceManagementPage() {
         </div>
       </div>
 
-      {/* Action Buttons */}
+
       <div className="mt-8 flex gap-4 justify-end">
         <button
           onClick={() => setShowPreview(!showPreview)}
@@ -813,7 +813,7 @@ export function InvoiceManagementPage() {
         </button>
       </div>
 
-      {/* Preview Modal */}
+
       {showPreview && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg max-w-4xl w-full max-h-96 overflow-auto">

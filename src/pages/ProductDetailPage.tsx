@@ -165,9 +165,7 @@ export function ProductDetailPage() {
       <section className="py-8 md:py-12 bg-white">
         <div className="container-custom">
           <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-            {/* Image Gallery */}
             <div className="space-y-4">
-              {/* Main Image */}
               <div className="aspect-square bg-gray-100 rounded-xl overflow-hidden">
                 <img
                   src={

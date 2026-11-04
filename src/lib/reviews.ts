@@ -1,17 +1,6 @@
 import { supabase } from "./supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// This module is shared between the public storefront (anonymous/customer
-// reads + inserts) and the Admin Panel (moderation: list/delete). Every
-// function takes an optional `client` so each caller can supply the
-// Supabase client that actually holds ITS session:
-//   - Customer-facing components (ProductReviews, ReviewForm) call these
-//     with no `client` arg -> defaults to the customer client.
-//   - Admin screens (admin/pages/ReviewsPage.tsx) pass `supabaseAdmin`
-//     explicitly so moderation actions run under the admin's own session.
-// This keeps a single shared module without ever routing an admin action
-// through the customer client or vice versa.
-
 export async function getReviews(client: SupabaseClient = supabase) {
   const { data, error } = await client
     .from("reviews")

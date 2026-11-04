@@ -90,8 +90,6 @@ export function ProductsPage() {
     getCategories().then(setCategories).catch(() => {});
     getSettings(supabaseAdmin).then((s) => setThreshold(readLowStockThreshold(s))).catch(() => {});
   }, [load]);
-
-  // /admin/products?new=1 (from the dashboard quick action) opens the form.
   useEffect(() => {
     if (params.get("new") === "1") {
       setForm({ product: null });
@@ -297,7 +295,7 @@ export function ProductsPage() {
 
       {form && (
         <ProductForm
-          // Remount per product so form state never leaks between products.
+          
           key={form.product?.id ?? "new"}
           product={form.product}
           onClose={() => setForm(null)}

@@ -20,7 +20,6 @@ export function AdminLayout() {
     try {
       localStorage.setItem(COLLAPSE_KEY, String(collapsed));
     } catch {
-      /* storage unavailable: preference just isn't remembered */
     }
   }, [collapsed]);
 

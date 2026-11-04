@@ -455,25 +455,15 @@ if (isUPI) {
                     <span>{formatPrice(orderTotal)}</span>
                   </div>
                   <button
-  /*onClick={() => { remove comments for enabling online payment system
-    if (paymentMethod === "COD") {
-  handlePlaceOrder(false);
-} else {
-  handlePlaceOrder(true);
-}
-  }}
-*/
+  
   className="btn-primary w-full py-4 justify-center"
 >
-  {/* remove comments for enabling online payment system
-  {paymentMethod === "COD"*/}
     <button
   onClick={() => handlePlaceOrder(false)}
   className="btn-primary w-full py-4 justify-center"
 >
   Place Order
 </button>
-   {/* : "Continue to Payment"}  remove comments for enabling online payment system*/}
     
 </button>
                   <p className="text-sm text-gray-500 mt-4 text-center">

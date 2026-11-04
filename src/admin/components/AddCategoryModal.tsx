@@ -104,4 +104,3 @@ export function AddCategoryModal({
     </div>
   );
 }
-//this is new line

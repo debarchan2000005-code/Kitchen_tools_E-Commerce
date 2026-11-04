@@ -22,14 +22,12 @@ interface NavItem {
   icon: LucideIcon;
   path: string;
   end?: boolean;
-  /** Extra paths that should also highlight this item. */
   alsoActiveFor?: string[];
 }
 
 const MAIN: NavItem[] = [
   { name: "Dashboard", icon: LayoutDashboard, path: "/admin", end: true },
   { name: "Orders", icon: ShoppingCart, path: "/admin/orders" },
-  // Reviews are product feedback, so they live inside Products (as a tab).
   { name: "Products", icon: Package, path: "/admin/products", alsoActiveFor: ["/admin/reviews"] },
   { name: "Categories", icon: FolderTree, path: "/admin/categories" },
   { name: "Customers", icon: Users, path: "/admin/customers" },
@@ -58,7 +56,6 @@ export function Sidebar({ collapsed, mobileOpen, onNavigate }: SidebarProps) {
     if (inWebsite) setWebsiteOpen(true);
   }, [inWebsite]);
 
-  // On desktop the sidebar can be icon-only; on mobile it is always full width.
   const labelClass = collapsed ? "lg:hidden" : "";
 
   const linkClass = (active: boolean) =>
@@ -111,8 +108,6 @@ export function Sidebar({ collapsed, mobileOpen, onNavigate }: SidebarProps) {
           <ul className="space-y-1">
             {MAIN.map((item) => {
               const Icon = item.icon;
-              // Own active-state logic (instead of NavLink's) so a child section such as
-              // Reviews also marks its parent (Products) as the current page for screen readers.
               const active =
                 (item.end ? pathname === item.path : pathname.startsWith(item.path)) ||
                 !!item.alsoActiveFor?.some((p) => pathname.startsWith(p));

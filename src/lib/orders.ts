@@ -44,12 +44,6 @@ export async function getOrders(): Promise<OrderRow[]> {
   );
 }
 
-/**
- * Change an order's status. Behaviour preserved from the original:
- * for Cash-on-Delivery orders the payment status follows the delivery
- * (delivered -> Paid, anything else -> Unpaid). Returns the fields that were
- * written so the UI can update without a refetch.
- */
 export async function updateOrderStatus(
   id: string,
   status: string
@@ -95,8 +89,6 @@ export async function deleteOrder(id: string) {
     .select();
 
   if (error) throw error;
-  // RLS can silently filter a delete to 0 rows; treat that as a failure so the
-  // UI never reports a deletion that did not happen.
   if (!data || data.length === 0) {
     throw new Error("The order was not deleted (no matching row, or not permitted).");
   }

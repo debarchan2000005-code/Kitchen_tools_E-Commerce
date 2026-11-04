@@ -21,7 +21,6 @@ import { ImageCropper } from "./ImageCropper";
 const DESCRIPTION_LIMIT = 1000;
 
 interface Props {
-  /** Existing product row to edit, or null to add a new one. */
   product: any | null;
   onClose: () => void;
   onSaved: () => void;
@@ -77,10 +76,8 @@ export function ProductForm({ product, onClose, onSaved }: Props) {
         .then((rows) => setGallery((rows || []) as GalleryRow[]))
         .catch((e) => toast.error(`Couldn’t load the gallery. ${errorMessage(e)}`));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id]);
 
-  // Revoke object URLs of pending gallery previews on unmount.
   const pendingRef = useRef<PendingImage[]>([]);
   pendingRef.current = pending;
   useEffect(() => () => pendingRef.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
@@ -116,7 +113,6 @@ export function ProductForm({ product, onClose, onSaved }: Props) {
     return Object.keys(next).length === 0;
   }
 
-  /* ---------------- gallery handlers ---------------- */
 
   function onAddFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/"));
@@ -203,7 +199,6 @@ export function ProductForm({ product, onClose, onSaved }: Props) {
     }
   }
 
-  /* ---------------- save ---------------- */
 
   async function handleSave() {
     setFormError(null);
@@ -234,12 +229,11 @@ export function ProductForm({ product, onClose, onSaved }: Props) {
           productId = created?.[0]?.id;
         }
       } catch (e) {
-        await committed.abandonUpload(); // don't leave an orphan file behind
+        await committed.abandonUpload(); 
         throw e;
       }
 
-      await committed.finish(); // old thumbnail is removed only now
-
+      await committed.finish(); 
       let galleryFailed = false;
       if (pending.length && productId) {
         try {

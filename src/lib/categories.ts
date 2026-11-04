@@ -21,7 +21,6 @@ export async function getCategories(): Promise<CategoryRow[]> {
   return (data || []) as CategoryRow[];
 }
 
-/** How many products sit in each category (category_id -> count). */
 export async function getCategoryProductCounts(): Promise<Record<string, number>> {
   const rows = await fetchAllRows<{ category_id: string | null }>((from, to) =>
     supabase.from("products").select("category_id").range(from, to)

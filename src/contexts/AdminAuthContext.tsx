@@ -20,19 +20,6 @@ interface AdminAuthContextType {
 }
 
 const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
-
-/**
- * AdminAuthProvider owns the ADMIN identity for this browser.
- *
- * It talks exclusively to the admin Supabase client (src/lib/supabaseAdmin.ts,
- * storageKey 'sb-admin-auth'). Unlike CustomerAuthProvider:
- *   - It never calls signInAnonymously() - there is no guest admin state.
- *   - It has no cart/wishlist/guest-merge concerns.
- *   - Signing in or out here only ever changes the 'sb-admin-auth' storage
- *     key, so it can never replace, clear, or otherwise affect whatever
- *     customer (or guest) session CustomerAuthProvider is holding in the
- *     same browser tab at the same time.
- */
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -135,9 +122,6 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     const adminResult = await refreshAdminStatus(newSession.user);
 
     if (!adminResult) {
-      // This account is not an admin. Deny access and immediately drop the
-      // admin session again - never leave a non-admin session sitting in
-      // the admin client.
       await adminSignOut();
       activeUserIdRef.current = null;
       setSession(null);

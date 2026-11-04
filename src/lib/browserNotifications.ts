@@ -24,7 +24,7 @@ export function showOrderNotification(
 
   new Notification(title, {
     body,
-    icon: "/favicon.ico", // we'll improve this later
+    icon: "/favicon.ico", 
     badge: "/favicon.ico",
   });
 }

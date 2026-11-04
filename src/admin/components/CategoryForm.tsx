@@ -11,8 +11,6 @@ interface Props {
   onSaved: () => void;
 }
 
-// Category images live in the existing product-images bucket (under categories/)
-// so no new bucket or policy is required.
 const uploadCategoryImage = (blob: Blob) => uploadImage("product-images", blob, "categories/category");
 
 export function CategoryForm({ category, onClose, onSaved }: Props) {
@@ -38,7 +36,7 @@ export function CategoryForm({ category, onClose, onSaved }: Props) {
       committed = await image.commit(uploadCategoryImage);
       const payload = {
         name: name.trim(),
-        // Editing keeps the existing slug so storefront links never change.
+
         slug: isEdit ? category!.slug || toSlug(name) : toSlug(name),
         description: description.trim(),
         image_url: committed.url, // existing image is preserved unless changed on purpose

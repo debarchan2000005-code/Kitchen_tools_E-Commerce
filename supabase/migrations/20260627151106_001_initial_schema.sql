@@ -1,6 +1,3 @@
--- ============================================================
--- Homepage Manager: sections, features, category/product picks
--- ============================================================
 
 create table if not exists homepage_hero (
   id int primary key default 1,
@@ -67,7 +64,6 @@ create table if not exists homepage_products (
   unique(product_id, section_key)
 );
 
--- seed section rows (safe no-op if already present)
 insert into homepage_sections (section_key, title, subtitle, display_order, content) values
   ('hero', null, null, 1, '{}'),
   ('features', null, null, 2, '{}'),
@@ -88,8 +84,6 @@ insert into homepage_features (title, description, icon, display_order) values
   ('Easy Returns', '7-day return policy', 'RefreshCw', 3),
   ('24/7 Support', 'Dedicated customer service', 'HeadphonesIcon', 4)
 on conflict do nothing;
-
--- storage bucket for homepage images (hero / best sellers / category overrides)
 insert into storage.buckets (id, name, public)
 values ('homepage-images', 'homepage-images', true)
 on conflict (id) do nothing;
@@ -103,7 +97,6 @@ create policy "homepage_images_admin_write" on storage.objects for all
   to authenticated using (bucket_id = 'homepage-images' and public.is_admin())
   with check (bucket_id = 'homepage-images' and public.is_admin());
 
--- RLS
 alter table homepage_hero enable row level security;
 alter table homepage_sections enable row level security;
 alter table homepage_features enable row level security;

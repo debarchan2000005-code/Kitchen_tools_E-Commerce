@@ -1,12 +1,3 @@
-// Single source of truth for what counts as "revenue" across the dashboard.
-//
-// Rule (unchanged from the original): an order contributes to revenue ONLY
-// when payment has actually been received AND the order has not been
-// cancelled. Revenue is always recomputed from current order state, so a
-// cancelled paid order stops counting without any special "undo" logic.
-//
-// The comparison now goes through the shared normalisers so "Order Received",
-// "Cancelled", "paid" etc. are all understood.
 
 import { normalizeOrderStatus, normalizePaymentStatus } from "./orderStatus";
 

@@ -1,5 +1,4 @@
 import { supabase } from "./supabase";
-// Sign Up
 export async function signUp(
   fullName: string,
   email: string,
@@ -18,7 +17,6 @@ export async function signUp(
   console.log("Signup Data:", data);
   return { data, error };
 }
-// Login
 export async function signIn(
   email: string,
   password: string
@@ -28,11 +26,9 @@ export async function signIn(
     password,
   });
 }
-// Logout
 export async function signOut() {
   return await supabase.auth.signOut();
 }
-// Current User
 export async function getCurrentUser() {
   const {
     data: { user },

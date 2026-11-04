@@ -1,4 +1,3 @@
-// Generate a unique session ID for cart management
 export function getSessionId(): string {
   let sessionId = sessionStorage.getItem('kitchenpro_session_id');
   if (!sessionId) {
@@ -8,7 +7,6 @@ export function getSessionId(): string {
   return sessionId;
 }
 
-// Format price in INR
 export function formatPrice(price: number): string {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -17,13 +15,11 @@ export function formatPrice(price: number): string {
   }).format(price);
 }
 
-// Calculate percentage discount
 export function calculateDiscount(original: number, current: number): number {
   if (!original || original <= current) return 0;
   return Math.round(((original - current) / original) * 100);
 }
 
-// Generate unique order number
 export function generateOrderNumber(): string {
   const prefix = 'KP';
   const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -31,14 +27,12 @@ export function generateOrderNumber(): string {
   return `${prefix}${date}${random}`;
 }
 
-// Get estimated delivery date (7-10 days from now)
 export function getEstimatedDelivery(): Date {
   const date = new Date();
   date.setDate(date.getDate() + 7 + Math.floor(Math.random() * 4));
   return date;
 }
 
-// Format date for display
 export function formatDate(date: Date | string): string {
   return new Date(date).toLocaleDateString('en-IN', {
     weekday: 'long',
@@ -48,7 +42,6 @@ export function formatDate(date: Date | string): string {
   });
 }
 
-// Slugify string for URLs
 export function slugify(str: string): string {
   return str
     .toLowerCase()
@@ -56,13 +49,11 @@ export function slugify(str: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
-// Truncate text
 export function truncate(str: string, length: number): string {
   if (str.length <= length) return str;
   return str.slice(0, length).trim() + '...';
 }
 
-// Debounce function for search
 export function debounce<T extends (...args: unknown[]) => void>(
   func: T,
   wait: number

@@ -2,7 +2,6 @@ import { supabaseAdmin } from "./supabaseAdmin";
 import { getOrderItems, type OrderRow } from "./orders";
 import { generateInvoice, type InvoiceSeller } from "./adminInvoice";
 
-/** Load an order's items + the store details and download its invoice PDF. */
 export async function downloadOrderInvoice(order: OrderRow, items?: Awaited<ReturnType<typeof getOrderItems>>) {
   const [lines, seller] = await Promise.all([
     items ? Promise.resolve(items) : getOrderItems(order.id),

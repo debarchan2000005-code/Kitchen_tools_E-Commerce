@@ -1,10 +1,4 @@
-// Small data helpers shared by admin screens.
 
-/**
- * Supabase returns at most 1,000 rows per request by default. Any admin screen
- * that totals or lists "everything" must page through the results, otherwise
- * stats silently stop being correct once a store passes 1,000 rows.
- */
 export async function fetchAllRows<T>(
   build: (
     from: number,
@@ -23,8 +17,6 @@ export async function fetchAllRows<T>(
   }
   return out;
 }
-
-/** Turn anything thrown into a short, human-readable message. */
 export function errorMessage(err: unknown, fallback = "Something went wrong."): string {
   if (!err) return fallback;
   if (typeof err === "string") return err;
@@ -61,7 +53,6 @@ export function formatDate(value?: string | null, withTime = false): string {
   });
 }
 
-/** URL-safe slug. */
 export function toSlug(text: string): string {
   return text
     .toLowerCase()

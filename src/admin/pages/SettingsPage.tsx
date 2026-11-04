@@ -7,16 +7,6 @@ import {
   Button, Card, ErrorState, Field, InlineMessage, PageHeader, Spinner, TextArea, TextInput, Toggle, cx, useToast,
 } from "../ui";
 
-/* ------------------------------------------------------------------ *
- * Settings = genuine, working configuration only.
- *
- * Every field below is read somewhere: by the storefront (footer, About,
- * policy pages, payment page), by invoices, or by the admin itself (stock
- * threshold). Fields that nothing reads (tax, notifications, language/date
- * formats, shipping charge, store-open toggle, brand colour ...) were removed
- * from this screen. Their database columns are untouched.
- * ------------------------------------------------------------------ */
-
 type FieldType = "text" | "email" | "phone" | "url" | "number" | "textarea" | "toggle";
 interface FieldConfig {
   key: string;
@@ -140,7 +130,6 @@ function SettingsSection({
   afterSave?: (ok: boolean) => Promise<void>;
 }) {
   const toast = useToast();
-  // Only fields whose column exists in the settings row are shown, so a save can never fail on a missing column.
   const fields = useMemo(() => config.fields.filter((f) => f.key in settings), [config.fields, settings]);
   const [draft, setDraft] = useState<Record<string, any>>({});
   const [saving, setSaving] = useState(false);

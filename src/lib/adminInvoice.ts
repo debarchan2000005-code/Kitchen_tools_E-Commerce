@@ -3,10 +3,6 @@ import autoTable from "jspdf-autotable";
 import type { OrderItemRow, OrderRow } from "./orders";
 import { orderStatusLabel, paymentStatusLabel } from "./orderStatus";
 
-/**
- * Seller details printed on the invoice. All optional: anything missing is
- * simply left off. They come from Settings -> Store identity.
- */
 export interface InvoiceSeller {
   store_name?: string | null;
   address?: string | null;
@@ -18,8 +14,6 @@ export interface InvoiceSeller {
   store_email?: string | null;
 }
 
-// jsPDF's built-in fonts have no "₹" glyph (it prints as a stray character),
-// so invoices use "Rs." which renders correctly everywhere.
 const money = (v: number | string | null | undefined) =>
   `Rs. ${(Number(v) || 0).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
@@ -43,7 +37,6 @@ export function generateInvoice(
   const dark: [number, number, number] = [30, 41, 59];
   const muted: [number, number, number] = [100, 116, 139];
 
-  // ---- Header: seller (left) / invoice meta (right)
   doc.setTextColor(...dark);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
@@ -90,7 +83,6 @@ export function generateInvoice(
     my += 4.5;
   });
 
-  // ---- Bill to / Ship to
   const blockTop = Math.max(sy, my) + 8;
   doc.setDrawColor(226, 232, 240);
   doc.line(left, blockTop - 4, right, blockTop - 4);
@@ -125,7 +117,6 @@ export function generateInvoice(
     shy += 5;
   });
 
-  // ---- Items
   autoTable(doc, {
     startY: Math.max(cy, shy) + 6,
     head: [["Product", "Qty", "Price", "Total"]],
@@ -144,7 +135,6 @@ export function generateInvoice(
     },
   });
 
-  // ---- Totals
   let y = (doc as any).lastAutoTable.finalY + 10;
   if (y > pageH - 50) {
     doc.addPage();

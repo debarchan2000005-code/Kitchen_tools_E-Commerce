@@ -31,9 +31,7 @@ export function InvoicePage() {
   }, [user?.id, orderNumber]);
 
   async function loadInvoice() {
-    try {
-      // Fetch order
-      const { data: order, error: orderError } = await supabase
+    try {      const { data: order, error: orderError } = await supabase
         .from("orders")
         .select("*")
         .eq("user_id", user!.id)
@@ -46,7 +44,6 @@ export function InvoicePage() {
         return;
       }
 
-      // Fetch order items
       const { data: items, error: itemsError } = await supabase
         .from("order_items")
         .select("*")
@@ -54,14 +51,10 @@ export function InvoicePage() {
 
       if (itemsError) throw itemsError;
 
-      // Fetch settings
       const { data: settings } = await supabase
         .from("settings")
         .select("*")
         .single();
-
-      // For now, use a stable invoice number format
-      // In production, this would come from the database
       const invoiceNumber = `US/INV/${new Date(order.created_at).getFullYear()}/${String(order.id.charCodeAt(0) + order.id.length).padStart(6, "0")}`;
 
       setInvoiceData({
@@ -93,7 +86,6 @@ export function InvoicePage() {
       const element = document.getElementById("invoice-content");
       if (!element) return;
 
-      // Use html2pdf library if available, otherwise fallback to print
       const printWindow = window.open("", "_blank");
       if (!printWindow) return;
 
@@ -137,7 +129,6 @@ export function InvoicePage() {
   const { order, items, settings, invoiceNumber } = invoiceData;
   const storeLogoUrl = settings?.store_logo_url || null;
 
-  // Calculate totals
   const subtotal = items.reduce((sum, item) => sum + item.total, 0);
   const shippingCost = order.shipping_cost || 0;
   const discount = subtotal - (order.subtotal || subtotal);
@@ -147,7 +138,6 @@ export function InvoicePage() {
   const sgst = taxableAmount * (gstRate / 2);
   const grandTotal = order.total;
 
-  // Convert number to words (basic implementation)
   function numberToWords(num: number): string {
     const ones = [
       "",
@@ -198,13 +188,11 @@ export function InvoicePage() {
       if (n === 0) return "";
       let result = "";
 
-      // Handle hundreds
       if (n >= 100) {
         result += ones[Math.floor(n / 100)] + " Hundred ";
         n %= 100;
       }
 
-      // Handle tens and ones
       if (n >= 20) {
         result += tens[Math.floor(n / 10)] + " ";
         if (n % 10 > 0) {
@@ -246,7 +234,6 @@ export function InvoicePage() {
   return (
     <div className="min-h-screen bg-gray-100 py-8 print:bg-white print:py-0">
       <div className="max-w-5xl mx-auto">
-        {/* Header Actions - Hide on Print */}
         <div className="print:hidden mb-6 px-4">
           <div className="flex items-center justify-between bg-white rounded-lg shadow-sm p-6">
             <button
@@ -273,13 +260,13 @@ export function InvoicePage() {
           </div>
         </div>
 
-        {/* Invoice */}
+
         <div
           id="invoice-content"
           className="bg-white rounded-lg shadow-lg print:shadow-none print:rounded-none mx-4 print:mx-0"
         >
           <div className="p-12 print:p-8">
-            {/* Header */}
+                    
             <div className="flex justify-between items-start mb-8 pb-8 border-b-2 border-gray-300">
               <div>
                 {storeLogoUrl && (
@@ -311,8 +298,6 @@ export function InvoicePage() {
                 </p>
               </div>
             </div>
-
-            {/* Invoice Details */}
             <div className="grid grid-cols-2 gap-8 mb-8">
               <div>
                 <h3 className="font-bold text-gray-900 mb-4">Order Information</h3>
@@ -367,7 +352,6 @@ export function InvoicePage() {
               </div>
             </div>
 
-            {/* Seller Information */}
             <div className="mb-8 p-4 bg-gray-50 rounded border border-gray-300">
               <h3 className="font-bold text-gray-900 mb-2">
                 Seller Information
@@ -396,7 +380,6 @@ export function InvoicePage() {
               </div>
             </div>
 
-            {/* Items Table */}
             <div className="mb-8 overflow-x-auto">
               <table className="w-full border-collapse border border-gray-400">
                 <thead className="bg-gray-200">
@@ -458,7 +441,7 @@ export function InvoicePage() {
               </table>
             </div>
 
-            {/* Totals */}
+
             <div className="mb-8 flex justify-end">
               <div className="w-full sm:w-96">
                 <table className="w-full text-sm">
@@ -502,15 +485,12 @@ export function InvoicePage() {
               </div>
             </div>
 
-            {/* Amount in Words */}
             <div className="mb-8 p-4 bg-gray-50 rounded">
               <p className="text-sm text-gray-700">
                 <span className="font-semibold">Amount in Words:</span>{" "}
                 {numberToWords(Math.round(grandTotal))}
               </p>
             </div>
-
-            {/* Payment Information */}
             <div className="mb-8 p-4 bg-gray-50 rounded">
               <h3 className="font-bold text-gray-900 mb-2">
                 Payment Information
@@ -549,7 +529,7 @@ export function InvoicePage() {
               </div>
             </div>
 
-            {/* Footer */}
+
             <div className="pt-8 border-t-2 border-gray-300">
               <div className="grid grid-cols-2 gap-8">
                 <div>
@@ -589,7 +569,6 @@ export function InvoicePage() {
         </div>
       </div>
 
-      {/* Print Styles */}
       <style>{`
         @media print {
           body {

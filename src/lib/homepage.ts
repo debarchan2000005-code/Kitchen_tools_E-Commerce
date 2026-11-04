@@ -1,10 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
-// Shared by the storefront (reads, default customer client) and the admin panel.
-// The admin panel MUST pass `supabaseAdmin` as the last argument for every call:
-// writes are protected by is_admin() RLS and the customer client has no admin
-// session. Omitting the argument keeps the storefront behaviour unchanged.
 
 export interface HomepageSection {
   id: string;
@@ -203,7 +199,6 @@ export async function uploadHomepageImage(
 ): Promise<string> {
   const type = file.type || 'image/jpeg';
   const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
-  // Always a brand-new file name: never overwrite an object a live page may use.
   const path = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
   const { error } = await client.storage

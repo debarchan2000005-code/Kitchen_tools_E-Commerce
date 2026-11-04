@@ -33,22 +33,10 @@ import {
   paymentStatusLabel,
 } from "../../lib/orderStatus";
 
-/* ------------------------------------------------------------------ *
- * Admin design system
- *
- * Colour language (used the same way on every page):
- *   blue   = primary / add / edit / navigation
- *   green  = save, confirm, success, paid, delivered, in stock
- *   red    = delete, remove, cancel, out of stock, errors
- *   amber  = pending, warning, low stock, awaiting payment
- *   gray   = secondary actions, neutral info, disabled
- * ------------------------------------------------------------------ */
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
-
-/* ------------------------------ Buttons ---------------------------- */
 
 type ButtonVariant = "primary" | "success" | "danger" | "secondary" | "warning";
 
@@ -99,7 +87,6 @@ export function Button({
   );
 }
 
-/** Link that looks like a Button (for navigation). */
 export function ButtonLink({
   to,
   variant = "primary",
@@ -168,7 +155,6 @@ export function IconButton({
   );
 }
 
-/* ------------------------------ Badges ----------------------------- */
 
 export type Tone = "green" | "amber" | "red" | "blue" | "gray";
 const BADGE_TONES: Record<Tone, string> = {
@@ -224,7 +210,6 @@ export function StockBadge({ qty, lowThreshold }: { qty: number; lowThreshold: n
   return <Badge tone="green">In stock</Badge>;
 }
 
-/* ------------------------------- Layout ---------------------------- */
 
 export function Card({ children, className, padded = true }: { children: ReactNode; className?: string; padded?: boolean }) {
   return (
@@ -270,8 +255,6 @@ export function PageHeader({
     </div>
   );
 }
-
-/** Route-based tabs, used where two screens belong to one section. */
 export function SectionTabs({ tabs }: { tabs: { to: string; label: string; end?: boolean }[] }) {
   return (
     <nav className="mt-4 flex gap-1 border-b border-gray-200 overflow-x-auto" aria-label="Section">
@@ -343,7 +326,6 @@ export function StatCard({
   );
 }
 
-/* ------------------------- Loading / empty / error ----------------- */
 
 export function Spinner({ label = "Loading…" }: { label?: string }) {
   return (
@@ -426,8 +408,6 @@ export function InlineMessage({ tone, children }: { tone: "success" | "error" | 
   );
 }
 
-/* ------------------------------- Modal ----------------------------- */
-
 let scrollLocks = 0;
 let scrollOriginal = "";
 function acquireScrollLock() {
@@ -461,7 +441,6 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
   size?: keyof typeof MODAL_SIZES;
-  /** When true, clicking the backdrop does not close (used for forms with unsaved work). */
   persistent?: boolean;
 }) {
   const titleId = useId();
@@ -474,10 +453,6 @@ export function Modal({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-
-  // Reference-counted page scroll lock: stacked modals (e.g. a form with the
-  // image cropper on top) can open and close in any order, or unmount together,
-  // and scrolling is restored exactly once, when the LAST one is gone.
   useEffect(() => {
     if (!open) return;
     acquireScrollLock();
@@ -565,8 +540,6 @@ export function ConfirmDialog({
   );
 }
 
-/* -------------------------------- Toasts --------------------------- */
-
 interface ToastItem {
   id: number;
   tone: "success" | "error" | "info";
@@ -633,8 +606,6 @@ export function useToast(): ToastApi {
   if (!ctx) throw new Error("useToast must be used inside <ToastProvider>");
   return ctx;
 }
-
-/* ------------------------------ Form fields ------------------------ */
 
 const CONTROL =
   "w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 " +
@@ -760,9 +731,6 @@ export function SearchInput({
     </div>
   );
 }
-
-/* ----------------------------- Pagination -------------------------- */
-
 export function Pagination({
   page,
   pageSize,
@@ -815,7 +783,6 @@ export function Pagination({
   );
 }
 
-/* ------------------------------- Tables ---------------------------- */
 
 export function Th({ children, className, align = "left" }: { children?: ReactNode; className?: string; align?: "left" | "right" | "center" }) {
   return (

@@ -23,9 +23,6 @@ export default function LoginPage() {
     }
 
     setLoading(true);
-    // AdminAuthContext.signIn already verifies is_admin() and signs itself
-    // back out if the account isn't an admin, so a non-admin credential
-    // simply comes back as an error here.
     const { error } = await signIn(email, password);
     setLoading(false);
 

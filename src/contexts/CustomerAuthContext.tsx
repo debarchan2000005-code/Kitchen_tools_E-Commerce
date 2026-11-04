@@ -39,17 +39,6 @@ interface CustomerAuthContextType {
 }
 
 const CustomerAuthContext = createContext<CustomerAuthContextType | undefined>(undefined);
-
-/**
- * CustomerAuthProvider owns the CUSTOMER/GUEST identity for this browser.
- *
- * It talks exclusively to the customer Supabase client (src/lib/supabase.ts,
- * storageKey 'sb-customer-auth'). It has no knowledge of admin auth at all -
- * there is no isAdmin field, no admin sign-in path, nothing that reads from
- * or writes to the admin client. That separation is what makes it safe for
- * this provider and AdminAuthProvider to be mounted at the same time in the
- * same browser tab: they simply never touch each other's session.
- */
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -84,9 +73,6 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     }
 
     const customerRow = await fetchCustomerRow(sessionUser.id);
-
-    // Stale-response guard: if the user changed (logout/switch) while this
-    // fetch was in flight, don't let it overwrite the newer state.
     if (activeUserIdRef.current !== sessionUser.id) {
       return null;
     }
@@ -170,9 +156,6 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signIn(email: string, password: string) {
-    // Clear the previous account's data from state immediately, before
-    // the new session even resolves, so no stale profile/orders can flash
-    // for the incoming account.
     activeUserIdRef.current = null;
     setCustomer(null);
 
@@ -257,8 +240,6 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
-    // Invalidate the outgoing account's state completely before doing
-    // anything else, so nothing async from it can land afterward.
     activeUserIdRef.current = null;
     setCustomer(null);
     setSession(null);

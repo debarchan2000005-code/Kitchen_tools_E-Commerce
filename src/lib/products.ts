@@ -14,7 +14,6 @@ export interface ProductPayload {
   image: string;
 }
 
-// Add Product
 export async function addProduct(product: ProductPayload) {
   const { data, error } = await supabase
     .from("products")
@@ -36,12 +35,6 @@ export async function addProduct(product: ProductPayload) {
   return data;
 }
 
-/**
- * Update Product.
- * `writeLegacyStock`: the original code wrote BOTH `stock` and `stock_quantity`.
- * The `stock` column is not part of the documented schema, so it is only
- * written when the product row we loaded actually has that column.
- */
 export async function updateProduct(
   id: string,
   product: ProductPayload,
@@ -72,7 +65,6 @@ export async function updateProduct(
   return data;
 }
 
-/** Make a slug unique among existing products (only used for NEW products). */
 export async function uniqueProductSlug(base: string): Promise<string> {
   const root = base || "product";
   const { data } = await supabase
@@ -87,7 +79,6 @@ export async function uniqueProductSlug(base: string): Promise<string> {
   return `${root}-${n}`;
 }
 
-/** Delete a product, then clean up its images in Storage (best effort). */
 export async function deleteProduct(id: string) {
   const [{ data: row }, { data: gallery }] = await Promise.all([
     supabase.from("products").select("image").eq("id", id).maybeSingle(),
@@ -113,13 +104,9 @@ export async function deleteProduct(id: string) {
   return data;
 }
 
-// Upload Product Image (thumbnail or gallery) - accepts a cropped Blob
 export async function uploadProductImage(file: File | Blob) {
   return uploadImage(PRODUCT_IMAGE_BUCKET, file, "product");
-}
-
-// Upload Gallery Images (each entry already-cropped Blob or File)
-export async function uploadGalleryImages(
+}export async function uploadGalleryImages(
   productId: string,
   files: (File | Blob)[]
 ) {
@@ -147,7 +134,6 @@ export async function uploadGalleryImages(
   }
 }
 
-// Get Product Images
 export async function getProductImages(productId: string) {
   const { data, error } = await supabase
     .from("product_images")
@@ -160,7 +146,6 @@ export async function getProductImages(productId: string) {
   return data;
 }
 
-// Update Gallery Image (replace URL for one specific row only)
 export async function updateGalleryImage(
   imageId: string,
   imageUrl: string,
@@ -174,7 +159,6 @@ export async function updateGalleryImage(
 
   if (error) throw error;
 
-  // Old file is removed only AFTER the row points at the new one.
   if (oldImageUrl && oldImageUrl !== imageUrl) {
     await removeImagesByUrl([oldImageUrl], imageUrl);
   }
@@ -182,7 +166,6 @@ export async function updateGalleryImage(
   return data;
 }
 
-// Delete Gallery Image (deletes exactly one row + its storage object)
 export async function deleteProductImage(imageId: string, imageUrl?: string) {
   const { error } = await supabase.from("product_images").delete().eq("id", imageId);
 
@@ -191,7 +174,6 @@ export async function deleteProductImage(imageId: string, imageUrl?: string) {
   if (imageUrl) await removeImagesByUrl([imageUrl]);
 }
 
-// Persist a new gallery order. Only touches display_order, never image identity.
 export async function reorderGalleryImages(
   ordered: { id: string; display_order: number }[]
 ) {

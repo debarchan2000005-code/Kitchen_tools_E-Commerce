@@ -73,7 +73,6 @@ useEffect(() => {
     )
     .subscribe();
 
-  // Fallback in case Realtime doesn't deliver the update
   const interval = setInterval(refreshOrder, 5000);
 
   return () => {

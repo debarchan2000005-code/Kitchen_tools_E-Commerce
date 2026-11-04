@@ -8,9 +8,6 @@ type Message = { type: 'success' | 'error'; text: string };
 export function ProfilePage() {
   const { user, customer, refreshCustomer } = useAuthContext();
 
-  // IMPORTANT:
-  // Do not rely on the possibly stale AuthContext customer.
-  // This local customer is freshly loaded using the CURRENT user.id.
   const [profileCustomer, setProfileCustomer] = useState<typeof customer>(null);
 
   const [firstName, setFirstName] = useState('');
@@ -23,15 +20,6 @@ export function ProfilePage() {
   const [savingEmail, setSavingEmail] = useState(false);
   const [emailMessage, setEmailMessage] = useState<Message | null>(null);
 
-  /*
-   * IMPORTANT FIX:
-   *
-   * Every time the authenticated user changes / ProfilePage mounts,
-   * fetch the customer's row directly using user.id.
-   *
-   * This prevents data from the previous account remaining in the
-   * ProfilePage after navigating from another page.
-   */
   useEffect(() => {
     let active = true;
 
@@ -81,9 +69,6 @@ export function ProfilePage() {
     };
   }, [user?.id]);
 
-  /*
-   * Email always comes from the CURRENT authenticated user.
-   */
   useEffect(() => {
     setEmail(user?.email ?? '');
     setEmailMessage(null);
@@ -92,7 +77,6 @@ export function ProfilePage() {
   async function handleProfileSubmit(e: FormEvent) {
     e.preventDefault();
 
-    // Use the CURRENT authenticated user, never a stale customer object.
     if (!user?.id || !profileCustomer || savingProfile) return;
 
     setSavingProfile(true);
@@ -127,7 +111,6 @@ export function ProfilePage() {
       return;
     }
 
-    // Update this page immediately with the newly saved row.
     if (data) {
       setProfileCustomer(data);
       setFirstName(data.first_name ?? '');
@@ -135,7 +118,6 @@ export function ProfilePage() {
       setPhone(data.phone ?? '');
     }
 
-    // Keep AuthContext synchronized as well.
     await refreshCustomer();
 
     setProfileMessage({
@@ -180,13 +162,6 @@ export function ProfilePage() {
     });
   }
 
-  /*
-   * Show loading while the profile belonging to the CURRENT user
-   * is being fetched.
-   *
-   * This is important because we don't want to temporarily display
-   * the previous user's information.
-   */
   if (!user?.id || !profileCustomer) {
     return (
       <div className="max-w-3xl mx-auto py-20 px-4 text-center text-gray-500">

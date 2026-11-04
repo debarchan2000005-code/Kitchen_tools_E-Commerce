@@ -2,9 +2,6 @@ import { ArrowDown, ArrowUp, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import type { DashboardWidget } from "../../lib/dashboardWidgets";
 import { Card, IconButton, Toggle } from "../ui";
-
-// Only widgets the dashboard really renders are listed, so every control here
-// does something.
 export const WIDGET_LABELS: Record<string, string> = {
   kpi_revenue: "Paid revenue card",
   kpi_orders: "Total orders card",

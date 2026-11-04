@@ -1,19 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "./supabaseAdmin";
-
-/**
- * Shared Supabase Storage helpers for every admin image upload.
- *
- * Design rules (they exist so an admin can never end up with a broken image):
- *  - Uploading never touches an existing object. Every upload gets a brand-new,
- *    unique file name.
- *  - Deleting the OLD object is a separate, best-effort step that callers run
- *    only AFTER the database row pointing at the new image has been saved.
- *  - Only objects inside this project's own storage are ever deleted. External
- *    URLs (e.g. stock photos) are ignored.
- */
-
-// Buckets the admin panel is allowed to delete from.
 const MANAGED_BUCKETS = new Set([
   "product-images",
   "homepage-images",
@@ -50,7 +36,6 @@ function extensionFor(type: string): string {
   return "jpg";
 }
 
-/** Upload an (already cropped) image blob and return its public URL. */
 export async function uploadImage(
   bucket: string,
   blob: Blob,
@@ -71,10 +56,6 @@ export async function uploadImage(
   return client.storage.from(bucket).getPublicUrl(name).data.publicUrl;
 }
 
-/**
- * Best-effort removal of the storage object behind a public URL.
- * Never throws; returns true only when an object was actually removed.
- */
 export async function removeImageByUrl(
   url?: string | null,
   client: SupabaseClient = supabaseAdmin
@@ -91,7 +72,6 @@ export async function removeImageByUrl(
   }
 }
 
-/** Remove several old objects once a save has succeeded. */
 export async function removeImagesByUrl(
   urls: (string | null | undefined)[],
   keep?: string | null,
@@ -103,11 +83,6 @@ export async function removeImagesByUrl(
   );
 }
 
-/**
- * Fetch an existing image as a File so it can be re-opened in the cropper
- * ("Edit image"). Requires the storage host to allow CORS reads, which public
- * Supabase buckets do. Throws a readable error otherwise.
- */
 export async function fetchImageAsFile(url: string): Promise<File> {
   let res: Response;
   try {

@@ -5,19 +5,6 @@ import { ImageCropper, type AspectOption } from "./ImageCropper";
 import { fetchImageAsFile, removeImageByUrl } from "../../lib/imageStorage";
 import { errorMessage } from "../../lib/adminData";
 
-/* ------------------------------------------------------------------ *
- * useImageDraft - holds an image change IN MEMORY until the page's own
- * Save button is pressed.
- *
- *   pick()    -> user cropped a new image (nothing uploaded yet)
- *   remove()  -> user deleted the image (nothing deleted yet)
- *   commit()  -> upload the new blob (if any) and return the URL to store.
- *                Call `finish()` ONLY after the database row has been saved:
- *                it then deletes the old file from Storage.
- *
- * That order means a failed save can never leave a row pointing at a
- * deleted file, and an abandoned edit never replaces a live image.
- * ------------------------------------------------------------------ */
 export function useImageDraft(initialUrl?: string | null) {
   const [original, setOriginal] = useState(initialUrl ?? "");
   const [preview, setPreview] = useState(initialUrl ?? "");
@@ -33,7 +20,6 @@ export function useImageDraft(initialUrl?: string | null) {
   }, []);
   useEffect(() => revoke, [revoke]);
 
-  /** Reset to a saved URL (after loading from, or saving to, the database). */
   const load = useCallback(
     (url?: string | null) => {
       revoke();
@@ -79,7 +65,6 @@ export function useImageDraft(initialUrl?: string | null) {
           if (original && original !== url) await removeImageByUrl(original);
           load(url);
         },
-        /** Use if the DB save fails AFTER a new file was uploaded: removes that orphan. */
         abandonUpload: async () => {
           if (blob && url && url !== original) await removeImageByUrl(url);
         },
@@ -91,28 +76,22 @@ export function useImageDraft(initialUrl?: string | null) {
   return { original, preview, dirty, blob, removed, load, pick, remove, discard, commit };
 }
 
-/* ------------------------------------------------------------------ *
- * ImageField - Upload / Edit / Delete / Preview / Crop in one control.
- * ------------------------------------------------------------------ */
-
 interface ImageFieldProps {
   label: string;
-  /** What to display right now (saved URL, or a pending object URL). */
   value: string;
   onPick: (blob: Blob) => void;
   onRemove: () => void;
-  /** Initial crop ratio (width/height). `null` = keep original proportions. */
+
   aspect?: number | null;
   aspectOptions?: AspectOption[];
   outputType?: "auto" | "png" | "jpeg";
   maxSize?: number;
-  /** Shows an "Unsaved change" badge. */
+
   pending?: boolean;
   hint?: string;
   disabled?: boolean;
   allowDelete?: boolean;
   deleteMessage?: string;
-  /** How the preview is fitted. "contain" never crops (QR codes, logos). */
   fit?: "cover" | "contain";
   className?: string;
 }

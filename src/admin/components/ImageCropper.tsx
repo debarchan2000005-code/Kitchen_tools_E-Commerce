@@ -5,23 +5,17 @@ import { clamp, clampOffset, coverScale, fitFrame, outputSize, type Point } from
 
 export interface AspectOption {
   label: string;
-  /** width / height. `null` keeps the image's own proportions. */
+  
   value: number | null;
 }
 
 interface Props {
   file: File;
   title?: string;
-  /** Initial aspect ratio (width/height). `null` = original proportions. Default 1 (square). */
   aspectRatio?: number | null;
-  /** When given, the user can switch between these ratios. */
+  
   aspectOptions?: AspectOption[];
-  /**
-   * "auto": PNG/WebP/GIF stay PNG (keeps transparency, e.g. logos), others become JPEG.
-   * Use "png" for QR codes (JPEG artefacts can break scanning).
-   */
   outputType?: "auto" | "png" | "jpeg";
-  /** Longest side of the saved image in pixels. */
   maxSize?: number;
   onCancel: () => void;
   onSave: (blob: Blob) => void;
@@ -61,7 +55,6 @@ export function ImageCropper({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  // Frame size: depends on the aspect ratio and the screen.
   const effectiveAspect = useMemo(() => {
     if (aspect !== null) return aspect;
     if (!img) return 1;
@@ -81,8 +74,6 @@ export function ImageCropper({
     [img, frame.w, frame.h]
   );
 
-  // One drawing routine used by the main view, the result preview AND the export,
-  // so what the admin sees is exactly what gets saved.
   const drawTo = useCallback(
     (canvas: HTMLCanvasElement, outW: number, outH: number, fill: string | null) => {
       if (!img) return;
@@ -116,7 +107,6 @@ export function ImageCropper({
     }
   }, [drawTo, frame.w, frame.h]);
 
-  // Wheel zoom: a native, non-passive listener so the page behind doesn't scroll.
   useEffect(() => {
     const el = frameRef.current;
     if (!el) return;
@@ -153,7 +143,6 @@ export function ImageCropper({
     setOffset({ x: 0, y: 0 });
   }
 
-  // Pointer events cover mouse, pen and touch.
   function onPointerDown(e: React.PointerEvent) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y };
@@ -188,13 +177,12 @@ export function ImageCropper({
   function handleSave() {
     if (!img) return;
     setSaving(true);
-    // Use the exact requested ratio (the on-screen frame is rounded to whole pixels).
     const out = outputSize(effectiveAspect, maxSize);
     const canvas = document.createElement("canvas");
 
     const keepsAlpha = /png|webp|gif/.test(file.type);
     const type = outputType === "png" || (outputType === "auto" && keepsAlpha) ? "image/png" : "image/jpeg";
-    // JPEG has no transparency: paint white underneath. PNG keeps transparent edges.
+    
     drawTo(canvas, out.w, out.h, type === "image/jpeg" ? "#ffffff" : null);
 
     canvas.toBlob(

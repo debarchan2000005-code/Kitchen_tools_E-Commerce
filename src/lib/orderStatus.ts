@@ -1,10 +1,4 @@
-// One place that defines what an order "status" and "payment status" mean in
-// the admin panel.
-//
-// Why this exists: the storefront writes free-form values ("Order Received",
-// "processing") while the admin dropdown writes "pending", "out for delivery",
-// "delivered" and "cancelled". Comparing raw strings made the dashboard miss
-// real orders. Everything in the admin now goes through these helpers.
+
 
 export type OrderStatusKey =
   | "pending"
@@ -26,7 +20,6 @@ export function normalizeOrderStatus(raw?: string | null): OrderStatusKey {
   if (s === "out for delivery" || s === "shipped" || s === "dispatched") {
     return "out for delivery";
   }
-  // "pending", "order received", "processing", "confirmed", unknown -> pending
   return "pending";
 }
 
@@ -55,7 +48,6 @@ export function paymentStatusLabel(raw?: string | null): string {
     .label;
 }
 
-/** Values written to the database (same casing the existing code already writes). */
 export const PAYMENT_STATUS_DB: Record<PaymentStatusKey, string> = {
   paid: "Paid",
   unpaid: "Unpaid",

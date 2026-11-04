@@ -5,8 +5,6 @@ import type { OrderRow } from "./orders";
 import { isRevenueOrder, sumRevenue } from "./revenue";
 import { normalizeOrderStatus, normalizePaymentStatus, type OrderStatusKey } from "./orderStatus";
 
-// Everything on the dashboard is computed from real rows. The pure functions
-// below take plain data so they can be unit-tested without a database.
 
 export interface DashboardData {
   orders: OrderRow[];
@@ -84,7 +82,6 @@ export async function loadDashboardData(lowStockThreshold: number): Promise<Dash
 
   const top = computeBestSellers(items, activeOrderIds, 5);
 
-  // Attach product images for the top sellers (one small query).
   const ids = top.map((t) => t.key).filter((k) => !k.startsWith("name:"));
   if (ids.length) {
     const { data } = await supabase.from("products").select("id, image").in("id", ids);
@@ -103,7 +100,6 @@ export async function loadDashboardData(lowStockThreshold: number): Promise<Dash
   };
 }
 
-// ---------------------------------------------------------------- pure logic
 
 export function computeBestSellers(
   items: { order_id: string; product_id: string | null; product_name: string; quantity: number; total: number | string }[],
@@ -187,7 +183,6 @@ function sameLocalDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-/** Paid revenue for today / last 7 days / this month, in the viewer's local time. */
 export function salesOverview(orders: OrderRow[], now = new Date()) {
   let today = 0, week = 0, month = 0, ordersToday = 0;
   const weekAgo = now.getTime() - 7 * 86400000;
@@ -216,11 +211,6 @@ export async function getSalesOverview() {
 export type RevenueRange = "7d" | "30d" | "3m" | "6m" | "1y";
 export interface RevenuePoint { label: string; revenue: number }
 
-/**
- * Revenue over time. Empty periods are included as zero so the chart shows
- * the real shape of sales instead of joining the dots between busy days.
- * 7d/30d: daily, 3m: weekly, 6m/1y: monthly (calendar months).
- */
 export function revenueSeries(orders: OrderRow[], range: RevenueRange, now = new Date()): RevenuePoint[] {
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const today = startOfDay(now);
