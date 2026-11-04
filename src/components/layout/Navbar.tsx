@@ -94,7 +94,7 @@ export function Navbar() {
   const showOrders = siteNav?.show_orders ?? true;
   const showCart = siteNav?.show_cart ?? true;
   const showProfile = siteNav?.show_profile ?? true;
-  const brandName = siteNav?.brand_name || 'KitchenPro';
+  const brandName = siteNav?.brand_name;
   const brandLogoUrl = siteNav?.brand_logo_url || '';
   const showBrandName = siteNav?.show_brand_name ?? true;
 
