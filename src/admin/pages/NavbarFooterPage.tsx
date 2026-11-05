@@ -10,8 +10,12 @@ import {
   Image as ImageIcon,
   CheckCircle,
   AlertCircle,
+  Upload,
+  Pencil,
 } from "lucide-react";
 import { supabaseAdmin } from "../../lib/supabaseAdmin";
+import { fetchImageAsFile, removeImageByUrl, uploadImage } from "../../lib/imageStorage";
+import { ImageCropper } from "../components/ImageCropper";
 
 type NavItem = {
   id: string;
@@ -196,6 +200,10 @@ export function NavbarFooterPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [logoCropFile, setLogoCropFile] = useState<File | null>(null);
+  const [pendingLogoBlob, setPendingLogoBlob] = useState<Blob | null>(null);
+  const [pendingLogoPreview, setPendingLogoPreview] = useState<string | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
 
   const [message, setMessage] = useState<{
     type: "success" | "error";
@@ -205,6 +213,12 @@ export function NavbarFooterPage() {
   useEffect(() => {
     loadSettings();
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (pendingLogoPreview) URL.revokeObjectURL(pendingLogoPreview);
+    };
+  }, [pendingLogoPreview]);
 
   async function loadSettings() {
     setLoading(true);
@@ -241,39 +255,102 @@ export function NavbarFooterPage() {
   async function saveSettings() {
     setSaving(true);
     setMessage(null);
+    let uploadedLogoUrl: string | null = null;
 
-    const { error } = await supabaseAdmin
-      .from("site_navigation")
-      .upsert(
-        {
-          ...settings,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" }
-      );
+    try {
+      let settingsToSave = settings;
+      const previousLogoUrl = original.brand_logo_url;
 
-    if (error) {
-      console.error(error);
+      // Upload the cropped image only when the admin saves the whole settings page.
+      if (pendingLogoBlob) {
+        uploadedLogoUrl = await uploadImage("store-assets", pendingLogoBlob, "brand-logo");
+        settingsToSave = { ...settings, brand_logo_url: uploadedLogoUrl };
+      }
 
-      setMessage({
-        type: "error",
-        text: error.message || "Failed to save settings.",
-      });
-    } else {
-      setOriginal(settings);
+      const { error } = await supabaseAdmin
+        .from("site_navigation")
+        .upsert(
+          {
+            ...settingsToSave,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" }
+        );
 
+      if (error) {
+        if (uploadedLogoUrl) await removeImageByUrl(uploadedLogoUrl);
+        throw error;
+      }
+
+      // Remove the old managed logo only after the database points to the new value.
+      if (previousLogoUrl && previousLogoUrl !== settingsToSave.brand_logo_url) {
+        await removeImageByUrl(previousLogoUrl);
+      }
+
+      setSettings(settingsToSave);
+      setOriginal(settingsToSave);
+      setPendingLogoBlob(null);
+      setPendingLogoPreview(null);
+      setLogoCropFile(null);
       setMessage({
         type: "success",
         text: "Navbar & Footer settings saved successfully.",
       });
+    } catch (error) {
+      console.error(error);
+      setMessage({
+        type: "error",
+        text: error instanceof Error ? error.message : "Failed to save settings.",
+      });
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
   }
 
   function resetSettings() {
     setSettings(original);
+    setPendingLogoBlob(null);
+    setPendingLogoPreview(null);
+    setLogoCropFile(null);
     setMessage(null);
+  }
+
+  function handleLogoFile(file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMessage({ type: "error", text: "Please select a valid image file." });
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setMessage({ type: "error", text: "Logo image must be smaller than 8 MB." });
+      return;
+    }
+    setLogoCropFile(file);
+    setMessage(null);
+  }
+
+  async function editCurrentLogo() {
+    if (!settings.brand_logo_url) return;
+    setLogoBusy(true);
+    setMessage(null);
+    try {
+      const file = await fetchImageAsFile(settings.brand_logo_url);
+      setLogoCropFile(file);
+    } catch (error) {
+      setMessage({
+        type: "error",
+        text: error instanceof Error ? error.message : "Could not open this logo for editing.",
+      });
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
+  function clearLogo() {
+    setSettings((current) => ({ ...current, brand_logo_url: "" }));
+    setPendingLogoBlob(null);
+    setPendingLogoPreview(null);
+    setLogoCropFile(null);
   }
 
   function update<K extends keyof SiteNavigation>(
@@ -423,20 +500,83 @@ export function NavbarFooterPage() {
 
           <Section title="Branding">
             <div className="grid md:grid-cols-2 gap-5">
-
               <Input
                 label="Brand Name"
                 value={settings.brand_name}
                 onChange={(v) => update("brand_name", v)}
               />
+            </div>
 
-              <Input
-                label="Logo URL"
-                value={settings.brand_logo_url}
-                onChange={(v) => update("brand_logo_url", v)}
-                placeholder="https://..."
-              />
+            <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-5">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                <div>
+                  <h3 className="font-semibold text-gray-900">Brand Logo</h3>
+                  <p className="mt-1 text-sm text-gray-500">Upload an image, adjust its crop and rotation, then save your changes.</p>
+                </div>
+                <label className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-700 cursor-pointer">
+                  <Upload size={17} />
+                  {settings.brand_logo_url || pendingLogoPreview ? "Replace Logo" : "Upload Logo"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="sr-only"
+                    onChange={(event) => {
+                      handleLogoFile(event.target.files?.[0]);
+                      event.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+              </div>
 
+              <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-4 rounded-lg border border-gray-200 bg-white p-4">
+                <div className="flex h-24 w-full sm:w-48 items-center justify-center rounded-md border border-dashed border-gray-300 bg-gray-50 p-3">
+                  {(pendingLogoPreview || settings.brand_logo_url) ? (
+                    <img
+                      src={pendingLogoPreview || settings.brand_logo_url}
+                      alt="Brand logo preview"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  ) : (
+                    <div className="text-center text-gray-400">
+                      <ImageIcon size={26} className="mx-auto mb-1" />
+                      <span className="text-xs">No logo uploaded</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(pendingLogoPreview || settings.brand_logo_url) && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (pendingLogoPreview && pendingLogoBlob) {
+                            const file = new File([pendingLogoBlob], "brand-logo.png", { type: pendingLogoBlob.type || "image/png" });
+                            setLogoCropFile(file);
+                          } else {
+                            await editCurrentLogo();
+                          }
+                        }}
+                        disabled={logoBusy || saving}
+                        className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                      >
+                        <Pencil size={16} /> {logoBusy ? "Opening..." : "Edit / Crop / Rotate"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearLogo}
+                        disabled={saving}
+                        className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 size={16} /> Delete Logo
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+              <p className="mt-3 text-xs text-gray-500">PNG, JPG, WebP or GIF · Maximum 8 MB. Logo changes are applied only after clicking Save Changes below.</p>
+              {(pendingLogoBlob || (original.brand_logo_url && !settings.brand_logo_url)) && (
+                <p className="mt-2 text-sm font-medium text-amber-700">Unsaved logo change — click Save Changes to apply it to the live website.</p>
+              )}
             </div>
 
             <div className="mt-5">
@@ -446,20 +586,6 @@ export function NavbarFooterPage() {
                 onChange={(v) => update("show_brand_name", v)}
               />
             </div>
-
-            {settings.brand_logo_url && (
-              <div className="mt-5 p-5 bg-gray-50 rounded-lg">
-                <p className="text-sm font-medium text-gray-700 mb-3">
-                  Logo Preview
-                </p>
-
-                <img
-                  src={settings.brand_logo_url}
-                  alt="Brand logo"
-                  className="h-16 object-contain"
-                />
-              </div>
-            )}
           </Section>
 
           <Section title="Navigation Links">
@@ -789,6 +915,22 @@ export function NavbarFooterPage() {
         </div>
       </div>
 
+      {logoCropFile && (
+        <ImageCropper
+          file={logoCropFile}
+          title="Adjust brand logo"
+          aspectRatio={null}
+          outputType="auto"
+          maxSize={1600}
+          onCancel={() => setLogoCropFile(null)}
+          onSave={(blob) => {
+            setPendingLogoBlob(blob);
+            setPendingLogoPreview(URL.createObjectURL(blob));
+            setLogoCropFile(null);
+            setMessage({ type: "success", text: "Logo preview updated. Click Save Changes to publish it." });
+          }}
+        />
+      )}
     </div>
   );
 }

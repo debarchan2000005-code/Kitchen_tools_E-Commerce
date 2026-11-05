@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import {
-  ChefHat,
   Mail,
   Phone,
   MapPin,
@@ -85,9 +84,13 @@ export function Footer() {
           {/* Company */}
           <div>
             <Link to="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center">
-                <ChefHat className="w-6 h-6 text-white" />
-              </div>
+              {siteNav?.brand_logo_url && (
+                <img
+                  src={siteNav.brand_logo_url}
+                  alt={`${storeName} logo`}
+                  className="w-10 h-10 object-contain rounded-lg"
+                />
+              )}
               <span className="text-xl font-bold text-white">
                 {storeName}
               </span>

@@ -16,7 +16,7 @@ interface WishlistContextType {
 const WishlistContext = createContext<WishlistContextType | undefined>(undefined);
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
-  const { user, loading: authLoading } = useAuthContext();
+  const { user, isAuthenticated, loading: authLoading } = useAuthContext();
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -48,7 +48,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   }, [fetchWishlist]);
 
   const addToWishlist = async (product: ProductWithDetails) => {
-    if (!user) return;
+    if (!isAuthenticated || !user) return;
     const existingItem = items.find((item) => item.product_id === product.id);
     if (!existingItem) {
       const { error } = await supabase.from('wishlist_items').insert({

@@ -9,7 +9,6 @@ import {
   Search,
   Menu,
   X,
-  ChefHat,
   Package,
 } from 'lucide-react';
 import { useAuthContext } from '../../contexts/CustomerAuthContext';
@@ -17,7 +16,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useCart } from '../../contexts/CartContext';
 import { useWishlist } from '../../contexts/WishlistContext';
 import { supabase } from '../../lib/supabase';
-
+import { useLoginPrompt } from '../../contexts/LoginPromptContext';
 type NavItem = {
   id: string;
   label: string;
@@ -37,7 +36,7 @@ export function Navbar() {
   const { isAuthenticated, signOut } = useAuthContext();
 
   const isLoggedIn = isAuthenticated;
-
+const { showLoginPrompt } = useLoginPrompt();
   useEffect(() => {
     let mounted = true;
 
@@ -65,6 +64,15 @@ export function Navbar() {
     };
   }, []);
 
+const handleProtectedNavigation = (
+  e: React.MouseEvent,
+  destination: string
+) => {
+  if (!isLoggedIn) {
+    e.preventDefault();
+    showLoginPrompt(`Please log in to access your ${destination}.`);
+  }
+};
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -122,11 +130,7 @@ export function Navbar() {
                 alt={brandName}
                 className="w-10 h-10 object-contain rounded-lg"
               />
-            ) : (
-              <div className="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center group-hover:bg-primary-700 transition-colors">
-                <ChefHat className="w-6 h-6 text-white" />
-              </div>
-            )}
+            ) : null}
 
             {showBrandName && (
               <span className="text-xl font-bold text-gray-900">
@@ -134,8 +138,6 @@ export function Navbar() {
               </span>
             )}
           </Link>
-
-          {/* DESKTOP NAVIGATION */}
           <div className="hidden lg:flex items-center gap-8">
             {navLinks.map((link) => (
               <Link
@@ -151,8 +153,6 @@ export function Navbar() {
               </Link>
             ))}
           </div>
-
-          {/* DESKTOP SEARCH */}
           {showSearch && (
             <form
               onSubmit={handleSearch}
@@ -170,13 +170,11 @@ export function Navbar() {
               </div>
             </form>
           )}
-
-          {/* RIGHT SIDE */}
           <div className="flex items-center gap-3 sm:gap-4">
-            {/* WISHLIST - DESKTOP ONLY */}
             {showWishlist && (
               <Link
                 to="/wishlist"
+                onClick={(e) => handleProtectedNavigation(e, 'wishlist')}
                 className="hidden lg:flex flex-col items-center text-gray-600 hover:text-primary-600 transition-colors"
               >
                 <div className="relative">
@@ -190,8 +188,6 @@ export function Navbar() {
                 <span className="text-[11px] mt-1 font-medium">Wishlist</span>
               </Link>
             )}
-
-            {/* ORDERS - DESKTOP ONLY */}
             {showOrders && (
               <Link
                 to="/my-orders"
@@ -201,13 +197,12 @@ export function Navbar() {
                 <span className="text-[11px] mt-1 font-medium">Orders</span>
               </Link>
             )}
-
-            {/* CART - DESKTOP + MOBILE */}
             {showCart && (
               <Link
-                to="/cart"
-                className="flex flex-col items-center text-gray-600 hover:text-primary-600 transition-colors"
-              >
+                  to="/cart"
+                  onClick={(e) => handleProtectedNavigation(e, 'cart')}
+                  className="flex flex-col items-center text-gray-600 hover:text-primary-600 transition-colors"
+                >
                 <div className="relative">
                   <ShoppingCart className="w-5 h-5 lg:w-6 lg:h-6" />
                   {itemCount > 0 && (
@@ -222,7 +217,7 @@ export function Navbar() {
               </Link>
             )}
 
-            {/* DESKTOP LOGIN / LOGOUT / PROFILE */}
+            
             {showProfile && (
               isLoggedIn ? (
                 <>
@@ -308,12 +303,11 @@ export function Navbar() {
               ))}
             </div>
 
-            {/* ACCOUNT LINKS */}
             <div className="flex flex-col gap-2 mt-2 pt-2 border-t border-gray-100">
               {showWishlist && (
                 <Link
                   to="/wishlist"
-                  onClick={closeMenu}
+                  onClick={(e) => handleProtectedNavigation(e, 'wishlist')}
                   className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50"
                 >
                   <Heart className="w-5 h-5" />

@@ -80,6 +80,7 @@ export interface Order {
   payment_method: string;
   estimated_delivery: string | null;
   created_at: string;
+  shipping_district: string | null;
 }
 export interface OrderItem {
   id: string;
@@ -132,4 +133,5 @@ export interface CheckoutFormData {
   city: string;
   state: string;
   pincode: string;
+  district: string;
 }

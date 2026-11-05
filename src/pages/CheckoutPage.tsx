@@ -6,6 +6,7 @@ import { useCart } from '../contexts/CartContext';
 import { useAuthContext } from '../contexts/CustomerAuthContext';
 import { formatPrice, generateOrderNumber, getEstimatedDelivery } from '../lib/utils';
 import type { CheckoutFormData } from '../types';
+import stateDistrictData from '../data/india_states_districts.json';
 export function CheckoutPage() {
   const navigate = useNavigate();
   const { items, total, clearCart } = useCart();
@@ -20,9 +21,27 @@ export function CheckoutPage() {
     address: '',
     city: '',
     state: '',
+    district: '',
     pincode: '',
   });
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutFormData, string>>>({});
+  const [stateSearch, setStateSearch] = useState('');
+  const [districtSearch, setDistrictSearch] = useState('');
+  const [stateDropdownOpen, setStateDropdownOpen] = useState(false);
+  const [districtDropdownOpen, setDistrictDropdownOpen] = useState(false);
+
+  const states = stateDistrictData as {
+    code: string;
+    name: string;
+    districts: { code: string; name: string }[];
+  }[];
+  const selectedState = states.find((item) => item.name === formData.state);
+  const filteredStates = states.filter((item) =>
+    item.name.toLowerCase().includes(stateSearch.toLowerCase())
+  );
+  const filteredDistricts = (selectedState?.districts ?? []).filter((item) =>
+    item.name.toLowerCase().includes(districtSearch.toLowerCase())
+  );
   const shippingCost = total >= 999 ? 0 : 99;
   const orderTotal = total + shippingCost;
   const validateForm = (): boolean => {
@@ -41,6 +60,7 @@ export function CheckoutPage() {
     if (!formData.address.trim()) newErrors.address = 'Address is required';
     if (!formData.city.trim()) newErrors.city = 'City is required';
     if (!formData.state.trim()) newErrors.state = 'State is required';
+    if (!formData.district.trim()) newErrors.district = 'District is required';
     if (!formData.pincode.trim()) {
       newErrors.pincode = 'Pincode is required';
     } else if (!/^\d{6}$/.test(formData.pincode)) {
@@ -85,6 +105,7 @@ export function CheckoutPage() {
           shipping_address: formData.address,
           shipping_city: formData.city,
           shipping_state: formData.state,
+          shipping_district: formData.district,
           shipping_pincode: formData.pincode,
           subtotal: total,
           shipping_cost: shippingCost,
@@ -236,7 +257,7 @@ if (isUPI) {
                         name="phone"
                         value={formData.phone}
                         onChange={handleInputChange}
-                        placeholder="9395392986"
+                        placeholder="Enter your phone number"
                         className={`input ${errors.phone ? 'border-red-500 focus:ring-red-500' : ''}`}
                       />
                       {errors.phone && (
@@ -246,69 +267,152 @@ if (isUPI) {
                     
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Street Address *
+                        Full Address *
                       </label>
                       <input
                         type="text"
                         name="address"
                         value={formData.address}
                         onChange={handleInputChange}
-                        placeholder="Near Reliance Petrol Pump, Lanka"
+                        placeholder="Enter your address"
                         className={`input ${errors.address ? 'border-red-500 focus:ring-red-500' : ''}`}
                       />
                       {errors.address && (
                         <p className="text-sm text-red-500 mt-1">{errors.address}</p>
                       )}
                     </div>
-                    <div className="grid sm:grid-cols-3 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          City *
-                        </label>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        State *
+                      </label>
+                      <div className="relative">
                         <input
                           type="text"
-                          name="city"
-                          value={formData.city}
-                          onChange={handleInputChange}
-                          placeholder="City"
-                          className={`input ${errors.city ? 'border-red-500 focus:ring-red-500' : ''}`}
-                        />
-                        {errors.city && (
-                          <p className="text-sm text-red-500 mt-1">{errors.city}</p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          State *
-                        </label>
-                        <input
-                          type="text"
-                          name="state"
-                          value={formData.state}
-                          onChange={handleInputChange}
-                          placeholder="Assam"
+                          value={stateSearch || formData.state}
+                          onChange={(e) => {
+                            setStateSearch(e.target.value);
+                            setFormData((prev) => ({ ...prev, state: '', district: '' }));
+                            setDistrictSearch('');
+                            setStateDropdownOpen(true);
+                            if (errors.state) setErrors((prev) => ({ ...prev, state: undefined, district: undefined }));
+                          }}
+                          onFocus={() => {
+                            setStateSearch('');
+                            setStateDropdownOpen(true);
+                          }}
+                          onBlur={() => window.setTimeout(() => setStateDropdownOpen(false), 150)}
+                          placeholder="Search and select state"
+                          autoComplete="off"
+                          aria-label="Search and select state"
                           className={`input ${errors.state ? 'border-red-500 focus:ring-red-500' : ''}`}
                         />
-                        {errors.state && (
-                          <p className="text-sm text-red-500 mt-1">{errors.state}</p>
+                        {stateDropdownOpen && (
+                          <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                            {filteredStates.length ? filteredStates.map((item) => (
+                              <button
+                                key={item.code}
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  setFormData((prev) => ({ ...prev, state: item.name, district: '' }));
+                                  setStateSearch('');
+                                  setDistrictSearch('');
+                                  setStateDropdownOpen(false);
+                                  setDistrictDropdownOpen(false);
+                                  setErrors((prev) => ({ ...prev, state: undefined, district: undefined }));
+                                }}
+                                className="block w-full px-4 py-2 text-left text-sm hover:bg-gray-100"
+                              >
+                                {item.name}
+                              </button>
+                            )) : <p className="px-4 py-3 text-sm text-gray-500">No states found</p>}
+                          </div>
                         )}
                       </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Pincode *
-                        </label>
+                      {errors.state && <p className="text-sm text-red-500 mt-1">{errors.state}</p>}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        District *
+                      </label>
+                      <div className="relative">
                         <input
                           type="text"
-                          name="pincode"
-                          value={formData.pincode}
-                          onChange={handleInputChange}
-                          placeholder="782446"
-                          className={`input ${errors.pincode ? 'border-red-500 focus:ring-red-500' : ''}`}
+                          value={districtSearch || formData.district}
+                          onChange={(e) => {
+                            setDistrictSearch(e.target.value);
+                            setFormData((prev) => ({ ...prev, district: '' }));
+                            setDistrictDropdownOpen(true);
+                            if (errors.district) setErrors((prev) => ({ ...prev, district: undefined }));
+                          }}
+                          onFocus={() => {
+                            if (formData.state) {
+                              setDistrictSearch('');
+                              setDistrictDropdownOpen(true);
+                            }
+                          }}
+                          onBlur={() => window.setTimeout(() => setDistrictDropdownOpen(false), 150)}
+                          placeholder={formData.state ? "Search and select district" : "Select a state first"}
+                          autoComplete="off"
+                          disabled={!formData.state}
+                          aria-label="Search and select district"
+                          className={`input disabled:cursor-not-allowed disabled:bg-gray-100 ${errors.district ? 'border-red-500 focus:ring-red-500' : ''}`}
                         />
-                        {errors.pincode && (
-                          <p className="text-sm text-red-500 mt-1">{errors.pincode}</p>
+                        {districtDropdownOpen && formData.state && (
+                          <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                            {filteredDistricts.length ? filteredDistricts.map((item) => (
+                              <button
+                                key={item.code}
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  setFormData((prev) => ({ ...prev, district: item.name }));
+                                  setDistrictSearch('');
+                                  setDistrictDropdownOpen(false);
+                                  setErrors((prev) => ({ ...prev, district: undefined }));
+                                }}
+                                className="block w-full px-4 py-2 text-left text-sm hover:bg-gray-100"
+                              >
+                                {item.name}
+                              </button>
+                            )) : <p className="px-4 py-3 text-sm text-gray-500">No districts found</p>}
+                          </div>
                         )}
                       </div>
+                      {errors.district && <p className="text-sm text-red-500 mt-1">{errors.district}</p>}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        City / Town / Village *
+                      </label>
+                      <input
+                        type="text"
+                        name="city"
+                        value={formData.city}
+                        onChange={handleInputChange}
+                        placeholder="Enter city, town or village"
+                        className={`input ${errors.city ? 'border-red-500 focus:ring-red-500' : ''}`}
+                      />
+                      {errors.city && <p className="text-sm text-red-500 mt-1">{errors.city}</p>}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Pincode *
+                      </label>
+                      <input
+                        type="text"
+                        name="pincode"
+                        value={formData.pincode}
+                        onChange={handleInputChange}
+                        placeholder="Enter 6-digit PIN code"
+                        maxLength={6}
+                        inputMode="numeric"
+                        className={`input ${errors.pincode ? 'border-red-500 focus:ring-red-500' : ''}`}
+                      />
+                      {errors.pincode && <p className="text-sm text-red-500 mt-1">{errors.pincode}</p>}
                     </div>
                   </div>
                   <button type="submit" className="btn-primary w-full mt-8 py-4 justify-center">
@@ -336,7 +440,8 @@ if (isUPI) {
                   <div className="text-gray-600 space-y-1">
                     <p className="font-medium text-gray-900">{formData.fullName}</p>
                     <p>{formData.address}</p>
-                    <p>{formData.city}, {formData.state} - {formData.pincode}</p>
+                    <p>{formData.district}, {formData.city}</p>
+                    <p>{formData.state} - {formData.pincode}</p>
                     <p>Phone: {formData.phone}</p>
                     <p>Email: {formData.email}</p>
                   </div>
@@ -455,23 +560,20 @@ if (isUPI) {
                     <span>{formatPrice(orderTotal)}</span>
                   </div>
                   <button
-  
-  className="btn-primary w-full py-4 justify-center"
->
-    <button
-  onClick={() => handlePlaceOrder(false)}
-  className="btn-primary w-full py-4 justify-center"
->
-  Place Order
-</button>
-    
-</button>
+                    type="button"
+                    onClick={() => handlePlaceOrder(false)}
+                    disabled={loading}
+                    className="btn-primary w-full py-4 justify-center disabled:opacity-60"
+                  >
+                    {loading ? 'Placing Order...' : 'Place Order'}
+                  </button>
                   <p className="text-sm text-gray-500 mt-4 text-center">
                     By placing this order, you agree to our terms and conditions.
                   </p>
                 </div>
               </div>
             </div>
+            
           )}
           {step === 'processing' && (
             <div className="flex flex-col items-center justify-center py-16">

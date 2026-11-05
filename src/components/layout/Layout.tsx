@@ -5,7 +5,7 @@ import { Footer } from './Footer';
 import { CustomerAuthProvider } from '../../contexts/CustomerAuthContext';
 import { CartProvider } from '../../contexts/CartContext';
 import { WishlistProvider } from '../../contexts/WishlistContext';
-
+import { LoginPromptProvider } from '../../contexts/LoginPromptContext';
 export function Layout() {
   const { pathname, search } = useLocation();
   useLayoutEffect(() => {
@@ -21,7 +21,8 @@ export function Layout() {
   }, [pathname, search]);
 
   return (
-    <CustomerAuthProvider>
+  <CustomerAuthProvider>
+    <LoginPromptProvider>
       <CartProvider>
         <WishlistProvider>
           <div className="min-h-screen flex flex-col bg-gray-50">
@@ -33,6 +34,7 @@ export function Layout() {
           </div>
         </WishlistProvider>
       </CartProvider>
-    </CustomerAuthProvider>
-  );
+    </LoginPromptProvider>
+  </CustomerAuthProvider>
+);
 }

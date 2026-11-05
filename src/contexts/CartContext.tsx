@@ -19,7 +19,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
 
-  const { user, loading: authLoading } = useAuthContext();
+  const { user, isAuthenticated, loading: authLoading } = useAuthContext();
   const [items, setItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -54,7 +54,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const total = items.reduce((sum, item) => sum + item.quantity * item.product.price, 0);
 
   const addToCart = async (product: ProductWithDetails, quantity = 1) => {
-    if (!user) return;
+    if (!isAuthenticated || !user) return;
     const existingItem = items.find((item) => item.product_id === product.id);
     if (existingItem) {
       await updateQuantity(product.id, existingItem.quantity + quantity);

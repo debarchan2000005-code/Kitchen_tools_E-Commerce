@@ -5,7 +5,8 @@ import { formatPrice, calculateDiscount } from '../../lib/utils';
 import { useCart } from '../../contexts/CartContext';
 import { useWishlist } from '../../contexts/WishlistContext';
 import type { ProductWithDetails } from '../../types';
-
+import { useAuthContext } from '../../contexts/CustomerAuthContext';
+import { useLoginPrompt } from '../../contexts/LoginPromptContext';
 interface ProductCardProps {
   product: ProductWithDetails;
 }
@@ -21,24 +22,39 @@ export function ProductCard({ product }: ProductCardProps) {
   const inWishlist = isInWishlist(product.id);
   const inCart = isInCart(product.id);
   const inStock = product.stock_quantity > 0;
+  const { isAuthenticated } = useAuthContext();
+  const { showLoginPrompt } = useLoginPrompt();
+  
 
   const handleAddToCart = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!inStock) return;
-    await addToCart(product);
-  };
+  e.preventDefault();
+  e.stopPropagation();
+
+  if (!isAuthenticated) {
+    showLoginPrompt('Please log in to add products to your cart.');
+    return;
+  }
+
+  if (!inStock) return;
+
+  await addToCart(product);
+};
 
   const handleWishlistToggle = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (inWishlist) {
-      await removeFromWishlist(product.id);
-    } else {
-      await addToWishlist(product);
-    }
-  };
+  e.preventDefault();
+  e.stopPropagation();
 
+  if (!isAuthenticated) {
+    showLoginPrompt('Please log in to add products to your wishlist.');
+    return;
+  }
+
+  if (inWishlist) {
+    await removeFromWishlist(product.id);
+  } else {
+    await addToWishlist(product);
+  }
+};
   return (
     <Link to={`/product/${product.slug}`} className="group">
       <article className="card-hover relative overflow-hidden duration-500 hover:-translate-y-2 hover:shadow-soft-lg">
