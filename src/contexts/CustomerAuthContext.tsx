@@ -32,7 +32,8 @@ interface CustomerAuthContextType {
   signUp: (
     fullName: string,
     email: string,
-    password: string
+    password: string,
+    phone: string
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshCustomer: () => Promise<void>;
@@ -197,14 +198,16 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   async function signUp(
     fullName: string,
     email: string,
-    password: string
+    password: string,
+    phone: string
   ) {
     const priorAnonId = user?.is_anonymous ? user.id : null;
 
     const { data, error } = await authSignUp(
       fullName,
       email,
-      password
+      password,
+      phone
     );
 
     if (error) {
