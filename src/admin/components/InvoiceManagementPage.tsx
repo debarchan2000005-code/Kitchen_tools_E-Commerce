@@ -135,10 +135,9 @@ export function InvoiceManagementPage() {
     setMessage({ type: "", text: "" });
 
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from("settings")
-        .upsert([settings], { onConflict: "id" })
-        .select();
+        .upsert([settings], { onConflict: "id" });
 
       if (error) throw error;
 

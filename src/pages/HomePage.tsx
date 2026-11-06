@@ -12,7 +12,6 @@ import {
   getHomepageCategoryPicks,
   getHomepageProductPicks,
   THEME_CLASSES,
-  ALIGN_CLASSES,
   type HomepageSection,
   type HomepageFeature,
 } from '../lib/homepage';
@@ -79,111 +78,265 @@ export function HomePage() {
     window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    async function fetchData() {
+
+useEffect(() => {
+  let isMounted = true;
+
+  async function fetchData() {
+    const safeLoad = async <T,>(
+      label: string,
+      task: () => Promise<T>,
+      fallback: T
+    ): Promise<T> => {
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
       try {
-        const [
-          { data: heroData },
-          sectionRows,
-          featureRows,
-          { data: allCategories },
-          categoryPicks,
-        ] = await Promise.all([
-          supabase.from('homepage_hero').select('*').eq('id', 1).maybeSingle(),
-          getHomepageSections(),
-          getHomepageFeatures(),
-          supabase.from('categories').select('*').order('name'),
-          getHomepageCategoryPicks(),
+        return await Promise.race([
+          Promise.resolve().then(task),
+          new Promise<T>((_, reject) => {
+            timeoutId = setTimeout(
+              () => reject(new Error(`${label} request timed out`)),
+              10000
+            );
+          }),
         ]);
+      } catch (error) {
+        console.error(`Homepage ${label} failed:`, error);
+        return fallback;
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    };
 
-        if (heroData) {
-          setHero({
-            heading: heroData.heading || DEFAULT_HERO.heading,
-            highlighted_text: heroData.highlighted_text || DEFAULT_HERO.highlighted_text,
-            description: heroData.description || DEFAULT_HERO.description,
-            image_url: heroData.image_url || DEFAULT_HERO.image_url,
-            price_badge: heroData.price_badge || DEFAULT_HERO.price_badge,
-            primary_button_text: heroData.primary_button_text || DEFAULT_HERO.primary_button_text,
-            primary_button_link: heroData.primary_button_link || DEFAULT_HERO.primary_button_link,
-            secondary_button_text: heroData.secondary_button_text || DEFAULT_HERO.secondary_button_text,
-            secondary_button_link: heroData.secondary_button_link || DEFAULT_HERO.secondary_button_link,
-            show_image: heroData.show_image ?? true,
-            show_price_badge: heroData.show_price_badge ?? true,
-            primary_button_enabled: heroData.primary_button_enabled ?? true,
-            secondary_button_enabled: heroData.secondary_button_enabled ?? true,
-          });
-        }
+    try {
+      const [
+        heroData,
+        sectionRows,
+        featureRows,
+        allCategories,
+        categoryPicks,
+      ] = await Promise.all([
+        safeLoad(
+          'hero',
+          async () => {
+            const { data, error } = await supabase
+              .from('homepage_hero')
+              .select('*')
+              .eq('id', 1)
+              .maybeSingle();
 
-        setSections(sectionRows);
-        setFeatures(featureRows.filter((f) => f.is_enabled));
+            if (error) throw error;
+            return data;
+          },
+          null
+        ),
 
-        const enabledPicks = categoryPicks.filter((p) => p.is_enabled);
-        if (enabledPicks.length > 0) {
-          const byId = new Map((allCategories || []).map((c) => [c.id, c]));
-          const picked = enabledPicks
-            .sort((a, b) => a.display_order - b.display_order)
-            .map((p) => {
-              const cat = byId.get(p.category_id);
-              if (!cat) return null;
-              return p.image_override_url ? { ...cat, image_url: p.image_override_url } : cat;
-            })
-            .filter(Boolean) as Category[];
-          setCategories(picked);
-        } else {
-          setCategories(allCategories || []);
-        }
+        safeLoad(
+          'sections',
+          () => getHomepageSections(),
+          [] as HomepageSection[]
+        ),
 
-        const featuredSection = sectionRows.find((s) => s.section_key === 'featured_products');
-        const bestSellerSection = sectionRows.find((s) => s.section_key === 'best_sellers');
+        safeLoad(
+          'features',
+          () => getHomepageFeatures(),
+          [] as HomepageFeature[]
+        ),
 
+        safeLoad(
+          'categories',
+          async (): Promise<Category[]> => {
+            const { data, error } = await supabase
+              .from('categories')
+              .select('*')
+              .order('name');
+
+            if (error) throw error;
+            return (data || []) as Category[];
+          },
+          [] as Category[]
+        ),
+
+        safeLoad(
+          'category picks',
+          () => getHomepageCategoryPicks(),
+          []
+        ),
+      ]);
+
+      if (!isMounted) return;
+
+      if (heroData) {
+        setHero({
+          heading: heroData.heading || DEFAULT_HERO.heading,
+          highlighted_text:
+            heroData.highlighted_text || DEFAULT_HERO.highlighted_text,
+          description: heroData.description || DEFAULT_HERO.description,
+          image_url: heroData.image_url || DEFAULT_HERO.image_url,
+          price_badge: heroData.price_badge || DEFAULT_HERO.price_badge,
+          primary_button_text:
+            heroData.primary_button_text ||
+            DEFAULT_HERO.primary_button_text,
+          primary_button_link:
+            heroData.primary_button_link ||
+            DEFAULT_HERO.primary_button_link,
+          secondary_button_text:
+            heroData.secondary_button_text ||
+            DEFAULT_HERO.secondary_button_text,
+          secondary_button_link:
+            heroData.secondary_button_link ||
+            DEFAULT_HERO.secondary_button_link,
+          show_image: heroData.show_image ?? true,
+          show_price_badge: heroData.show_price_badge ?? true,
+          primary_button_enabled:
+            heroData.primary_button_enabled ?? true,
+          secondary_button_enabled:
+            heroData.secondary_button_enabled ?? true,
+        });
+      }
+
+      setSections(sectionRows);
+      setFeatures(featureRows.filter((feature) => feature.is_enabled));
+
+      const enabledPicks = categoryPicks.filter((pick) => pick.is_enabled);
+
+      if (enabledPicks.length > 0) {
+        const byId = new Map(
+          allCategories.map((category) => [category.id, category])
+        );
+
+        const picked = enabledPicks
+          .slice()
+          .sort((a, b) => a.display_order - b.display_order)
+          .map((pick) => {
+            const category = byId.get(pick.category_id);
+
+            if (!category) return null;
+
+            return pick.image_override_url
+              ? { ...category, image_url: pick.image_override_url }
+              : category;
+          })
+          .filter(Boolean) as Category[];
+
+        setCategories(picked);
+      } else {
+        setCategories(allCategories);
+      }
+
+      const featuredSection = sectionRows.find(
+        (section) => section.section_key === 'featured_products'
+      );
+
+      const bestSellerSection = sectionRows.find(
+        (section) => section.section_key === 'best_sellers'
+      );
+
+      const loadFeaturedProducts = async (): Promise<ProductWithDetails[]> => {
         if (featuredSection?.content?.display_mode === 'manual') {
           const picks = await getHomepageProductPicks('featured_products');
-          const ids = picks.filter((p) => p.is_enabled).sort((a, b) => a.display_order - b.display_order).map((p) => p.product_id);
-          if (ids.length) {
-            const { data } = await supabase
-              .from('products')
-              .select('*, category:categories(*), images:product_images(*)')
-              .in('id', ids);
-            const byId = new Map((data || []).map((p: any) => [p.id, p]));
-            setFeaturedProducts(ids.map((id) => byId.get(id)).filter(Boolean) as ProductWithDetails[]);
-          }
-        } else {
-          const { data } = await supabase
+
+          const ids = picks
+            .filter((pick) => pick.is_enabled)
+            .sort((a, b) => a.display_order - b.display_order)
+            .map((pick) => pick.product_id);
+
+          if (!ids.length) return [];
+
+          const { data, error } = await supabase
             .from('products')
             .select('*, category:categories(*), images:product_images(*)')
-            .eq('is_featured', true)
-            .limit(featuredSection?.content?.count || 8);
-          setFeaturedProducts((data || []) as ProductWithDetails[]);
+            .in('id', ids);
+
+          if (error) throw error;
+
+          const byId = new Map((data || []).map((product: any) => [product.id, product]));
+
+          return ids
+            .map((id) => byId.get(id))
+            .filter(Boolean) as ProductWithDetails[];
         }
 
+        const { data, error } = await supabase
+          .from('products')
+          .select('*, category:categories(*), images:product_images(*)')
+          .eq('is_featured', true)
+          .limit(featuredSection?.content?.count || 8);
+
+        if (error) throw error;
+
+        return (data || []) as ProductWithDetails[];
+      };
+
+      const loadBestsellerProducts = async (): Promise<ProductWithDetails[]> => {
         if (bestSellerSection?.content?.display_mode === 'manual') {
           const picks = await getHomepageProductPicks('best_sellers');
-          const ids = picks.filter((p) => p.is_enabled).sort((a, b) => a.display_order - b.display_order).map((p) => p.product_id);
-          if (ids.length) {
-            const { data } = await supabase
-              .from('products')
-              .select('*, category:categories(*), images:product_images(*)')
-              .in('id', ids);
-            const byId = new Map((data || []).map((p: any) => [p.id, p]));
-            setBestsellerProducts(ids.map((id) => byId.get(id)).filter(Boolean) as ProductWithDetails[]);
-          }
-        } else {
-          const { data } = await supabase
+
+          const ids = picks
+            .filter((pick) => pick.is_enabled)
+            .sort((a, b) => a.display_order - b.display_order)
+            .map((pick) => pick.product_id);
+
+          if (!ids.length) return [];
+
+          const { data, error } = await supabase
             .from('products')
             .select('*, category:categories(*), images:product_images(*)')
-            .eq('is_bestseller', true)
-            .limit(bestSellerSection?.content?.count || 4);
-          setBestsellerProducts((data || []) as ProductWithDetails[]);
+            .in('id', ids);
+
+          if (error) throw error;
+
+          const byId = new Map((data || []).map((product: any) => [product.id, product]));
+
+          return ids
+            .map((id) => byId.get(id))
+            .filter(Boolean) as ProductWithDetails[];
         }
-      } catch (error) {
-        console.error('Error fetching homepage data:', error);
-      } finally {
+
+        const { data, error } = await supabase
+          .from('products')
+          .select('*, category:categories(*), images:product_images(*)')
+          .eq('is_bestseller', true)
+          .limit(bestSellerSection?.content?.count || 4);
+
+        if (error) throw error;
+
+        return (data || []) as ProductWithDetails[];
+      };
+
+      const [featured, bestsellers] = await Promise.all([
+        safeLoad(
+          'featured products',
+          loadFeaturedProducts,
+          [] as ProductWithDetails[]
+        ),
+        safeLoad(
+          'bestseller products',
+          loadBestsellerProducts,
+          [] as ProductWithDetails[]
+        ),
+      ]);
+
+      if (!isMounted) return;
+
+      setFeaturedProducts(featured);
+      setBestsellerProducts(bestsellers);
+    } catch (error) {
+      console.error('Homepage initialization failed:', error);
+    } finally {
+      if (isMounted) {
         setLoading(false);
       }
     }
+  }
 
-    fetchData();
-  }, []);
+  void fetchData();
+
+  return () => {
+    isMounted = false;
+  };
+}, []);
+
 
   function sectionOf(key: string) {
     return sections.find((s) => s.section_key === key);

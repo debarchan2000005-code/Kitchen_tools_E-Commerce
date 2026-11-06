@@ -131,7 +131,6 @@ export function InvoicePage() {
 
   const subtotal = items.reduce((sum, item) => sum + item.total, 0);
   const shippingCost = order.shipping_cost || 0;
-  const discount = subtotal - (order.subtotal || subtotal);
   const gstRate = 0.18; // 18% default GST
   const taxableAmount = order.subtotal || subtotal;
   const cgst = taxableAmount * (gstRate / 2);

@@ -5,19 +5,13 @@ import { supabaseAdmin as supabase } from '../../lib/supabaseAdmin';
 import {
   getHomepageSections, updateHomepageSection, reorderSections,
   getHomepageFeatures, upsertHomepageFeature, deleteHomepageFeature,
-  getHomepageCategoryPicks, setHomepageCategoryPicks, removeHomepageCategoryPick,
-  getHomepageProductPicks, setHomepageProductPicks, removeHomepageProductPick,
+  getHomepageCategoryPicks, setHomepageCategoryPicks,
+  getHomepageProductPicks, setHomepageProductPicks,
   uploadHomepageImage,
   type HomepageSection, type HomepageFeature, type HomepageCategoryPick, type HomepageProductPick,
 } from '../../lib/homepage';
 
 const ICON_OPTIONS = ['Truck', 'Shield', 'RefreshCw', 'HeadphonesIcon', 'Package', 'Star', 'CreditCard', 'Clock', 'Award', 'ThumbsUp'];
-const THEME_OPTIONS = [
-  { value: 'white', label: 'White' },
-  { value: 'light_gray', label: 'Light Gray' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'primary', label: 'Primary' },
-];
 const SECTION_LABELS: Record<string, string> = {
   hero: 'Hero', features: 'Features', categories: 'Shop by Category',
   featured_products: 'Featured Products', best_sellers: 'Best Sellers',

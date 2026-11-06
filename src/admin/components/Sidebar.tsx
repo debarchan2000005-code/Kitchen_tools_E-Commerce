@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Package,
   ReceiptText,
-  PanelTop,
   Settings,
   ShoppingCart,
   UserCheck,
