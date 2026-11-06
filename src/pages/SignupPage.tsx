@@ -1,3 +1,4 @@
+
 import { useState, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
@@ -8,6 +9,7 @@ export default function SignupPage() {
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -19,38 +21,60 @@ export default function SignupPage() {
     e.preventDefault();
     setError(null);
 
-    if (!fullName || !email || !password || !confirmPassword) {
+    if (!fullName.trim() || !email.trim() || !phone || !password || !confirmPassword) {
       return setError('All fields are required.');
     }
+
     if (!/\S+@\S+\.\S+/.test(email)) {
       return setError('Enter a valid email address.');
     }
+
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      return setError('Enter a valid 10-digit Indian mobile number.');
+    }
+
     if (password.length < 8) {
       return setError('Password must be at least 8 characters.');
     }
+
     if (password !== confirmPassword) {
       return setError('Passwords do not match.');
     }
 
     setLoading(true);
-    const { error } = await signUp(fullName, email, password);
-    setLoading(false);
 
-    if (error) {
-      if (error.message.toLowerCase().includes('already registered')) {
-        return setError('An account with this email already exists.');
+    try {
+      const { error } = await signUp(
+        fullName.trim(),
+        email.trim(),
+        password,
+        phone,
+      );
+
+      if (error) {
+        if (error.message.toLowerCase().includes('already registered')) {
+          return setError('An account with this email already exists.');
+        }
+
+        return setError(error.message);
       }
-      return setError(error.message);
-    }
 
-    setSuccess(true);
-    setTimeout(() => navigate('/login'), 2500);
+      setSuccess(true);
+      setTimeout(() => navigate('/login'), 2500);
+    } catch {
+      setError('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-md p-8">
-        <h1 className="text-2xl font-semibold text-gray-900 mb-1">Create account</h1>
+        <h1 className="text-2xl font-semibold text-gray-900 mb-1">
+          Create account
+        </h1>
+
         <p className="text-gray-500 mb-6">Join KitchenKraft</p>
 
         {error && (
@@ -58,6 +82,7 @@ export default function SignupPage() {
             {error}
           </div>
         )}
+
         {success && (
           <div className="mb-4 rounded-lg bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3">
             Account created. Check your email to verify it, then log in.
@@ -66,7 +91,9 @@ export default function SignupPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Full name</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Full name
+            </label>
             <input
               type="text"
               value={fullName}
@@ -74,11 +101,14 @@ export default function SignupPage() {
               className="w-full rounded-xl border border-gray-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Jane Doe"
               autoComplete="name"
+              required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email
+            </label>
             <input
               type="email"
               value={email}
@@ -86,11 +116,38 @@ export default function SignupPage() {
               className="w-full rounded-xl border border-gray-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="you@example.com"
               autoComplete="email"
+              required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Phone number
+            </label>
+            <div className="flex">
+              <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-gray-300 bg-gray-50 text-gray-600">
+                +91
+              </span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                value={phone}
+                onChange={(e) =>
+                  setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                }
+                className="w-full rounded-r-xl border border-gray-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="10-digit mobile number"
+                autoComplete="tel-national"
+                maxLength={10}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Password
+            </label>
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -99,6 +156,7 @@ export default function SignupPage() {
                 className="w-full rounded-xl border border-gray-300 px-4 py-2.5 pr-11 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="At least 8 characters"
                 autoComplete="new-password"
+                required
               />
               <button
                 type="button"
@@ -112,7 +170,9 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm password</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Confirm password
+            </label>
             <input
               type={showPassword ? 'text' : 'password'}
               value={confirmPassword}
@@ -120,12 +180,13 @@ export default function SignupPage() {
               className="w-full rounded-xl border border-gray-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Re-enter password"
               autoComplete="new-password"
+              required
             />
           </div>
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || success}
             className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-600 text-white font-medium py-2.5 hover:bg-blue-700 disabled:opacity-60"
           >
             {loading && <Loader2 size={18} className="animate-spin" />}

@@ -42,6 +42,8 @@ import { AdminAuthLayout } from "./admin/layouts/AdminAuthLayout";
 import { InvoicePage } from "./pages/InvoicePage";
 import { InvoiceManagementPage } from "./admin/components/InvoiceManagementPage";
 import { NavbarFooterPage } from "./admin/pages/NavbarFooterPage";
+import { ForgotPasswordPage as CustomerForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { ResetPasswordPage as CustomerResetPasswordPage } from "./pages/ResetPasswordPage";
 function App() {
   return (
     <Router>
@@ -119,8 +121,10 @@ function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="products" element={<ProductsPage />} />
-            <Route path="login" element={<CustomerLoginPage />} />
+                <Route path="login" element={<CustomerLoginPage />} />
             <Route path="signup" element={<SignupPage />} />
+            <Route path="forgot-password" element={<CustomerForgotPasswordPage />} />
+            <Route path="reset-password" element={<CustomerResetPasswordPage />} />
             <Route
               path="profile"
               element={
