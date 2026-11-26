@@ -1,17 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, ChangeEvent } from 'react';
 import { ChevronDown, ChevronUp, ArrowUp, ArrowDown, Loader2, X, Check } from 'lucide-react';
-import { ImageField, useImageDraft } from '../components/ImageField';
 import { supabaseAdmin as supabase } from '../../lib/supabaseAdmin';
 import {
   getHomepageSections, updateHomepageSection, reorderSections,
   getHomepageFeatures, upsertHomepageFeature, deleteHomepageFeature,
-  getHomepageCategoryPicks, setHomepageCategoryPicks,
-  getHomepageProductPicks, setHomepageProductPicks,
-  uploadHomepageImage,
-  type HomepageSection, type HomepageFeature, type HomepageCategoryPick, type HomepageProductPick,
+  getHomepageCategoryPicks, setHomepageCategoryPicks, 
+  getHomepageProductPicks, setHomepageProductPicks, 
+  uploadHomepageImage, getHomepageHeroImages, addHomepageHeroImage, updateHomepageHeroImage, deleteHomepageHeroImage,
+  type HomepageHeroImage, type HomepageSection, type HomepageFeature, type HomepageCategoryPick, type HomepageProductPick,
 } from '../../lib/homepage';
 
 const ICON_OPTIONS = ['Truck', 'Shield', 'RefreshCw', 'HeadphonesIcon', 'Package', 'Star', 'CreditCard', 'Clock', 'Award', 'ThumbsUp'];
+const THEME_OPTIONS = [
+  { value: 'white', label: 'White' },
+  { value: 'light_gray', label: 'Light Gray' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'primary', label: 'Primary' },
+];
 const SECTION_LABELS: Record<string, string> = {
   hero: 'Hero', features: 'Features', categories: 'Shop by Category',
   featured_products: 'Featured Products', best_sellers: 'Best Sellers',
@@ -83,15 +88,17 @@ export function HomepagePage() {
   const [featuredPicks, setFeaturedPicks] = useState<HomepageProductPick[]>([]);
   const [bestsellerPicks, setBestsellerPicks] = useState<HomepageProductPick[]>([]);
   const [hero, setHero] = useState<any>({});
-  const heroImg = useImageDraft('');
-  const bsImg = useImageDraft('');
+  const [heroImages, setHeroImages] = useState<HomepageHeroImage[]>([]);
+  const [newHeroFiles, setNewHeroFiles] = useState<File[]>([]);
+  const [bsFile, setBsFile] = useState<File | null>(null);
+  const [bsPreview, setBsPreview] = useState('');
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<Record<string, { type: 'success' | 'error'; text: string } | null>>({});
   const [saving, setSaving] = useState<Record<string, boolean>>({});
 
   async function loadAll() {
     setLoading(true);
-    const [sectionRows, featureRows, { data: cats }, picks, { data: prods }, fp, bp, { data: heroData }] = await Promise.all([
+    const [sectionRows, featureRows, { data: cats }, picks, { data: prods }, fp, bp, { data: heroData }, heroImageRows] = await Promise.all([
       getHomepageSections(supabase), getHomepageFeatures(supabase),
       supabase.from('categories').select('*').order('name'),
       getHomepageCategoryPicks(supabase),
@@ -99,6 +106,7 @@ export function HomepagePage() {
       getHomepageProductPicks('featured_products', supabase),
       getHomepageProductPicks('best_sellers', supabase),
       supabase.from('homepage_hero').select('*').eq('id', 1).maybeSingle(),
+      getHomepageHeroImages(supabase),
     ]);
     setSections(sectionRows);
     setFeatures(featureRows);
@@ -108,8 +116,8 @@ export function HomepagePage() {
     setFeaturedPicks(fp);
     setBestsellerPicks(bp);
     setHero(heroData || {});
-    heroImg.load(heroData?.image_url || '');
-    bsImg.load(sectionRows.find((s) => s.section_key === 'best_sellers')?.content?.image_url || '');
+    setHeroImages(heroImageRows);
+    setBsPreview(sectionRows.find((s) => s.section_key === 'best_sellers')?.content?.image_url || '');
     setLoading(false);
   }
 
@@ -132,8 +140,12 @@ export function HomepagePage() {
     const idx = ordered.findIndex((s) => s.section_key === key);
     const swapWith = dir === 'up' ? idx - 1 : idx + 1;
     if (swapWith < 0 || swapWith >= ordered.length) return;
-    const a = ordered[idx], b = ordered[swapWith];
-    const newOrder = [{ section_key: a.section_key, display_order: b.display_order }, { section_key: b.section_key, display_order: a.display_order }];
+    const reordered = [...ordered];
+    [reordered[idx], reordered[swapWith]] = [reordered[swapWith], reordered[idx]];
+    const newOrder = reordered.map((s, index) => ({
+      section_key: s.section_key,
+      display_order: index + 1,
+    }));
     setSections((prev) => prev.map((s) => {
       const found = newOrder.find((o) => o.section_key === s.section_key);
       return found ? { ...s, display_order: found.display_order } : s;
@@ -141,20 +153,63 @@ export function HomepagePage() {
     try { await reorderSections(newOrder, supabase); } catch (e: any) { setSaveMsg(key, { type: 'error', text: e.message }); }
   }
 
+  function handleMultipleHeroFiles(e: ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(e.target.files || []);
+    if (!selected.length) return;
+    const remaining = 5 - heroImages.length - newHeroFiles.length;
+    if (selected.length > remaining) {
+      setSaveMsg('hero', { type: 'error', text: `You can add only ${Math.max(remaining, 0)} more image(s). Maximum is 5.` });
+      e.target.value = '';
+      return;
+    }
+    const invalid = selected.find((file) => !file.type.startsWith('image/'));
+    if (invalid) {
+      setSaveMsg('hero', { type: 'error', text: 'Please select image files only.' });
+      e.target.value = '';
+      return;
+    }
+    setNewHeroFiles((prev) => [...prev, ...selected]);
+    e.target.value = '';
+  }
+
+  async function removeHeroImage(image: HomepageHeroImage) {
+    try {
+      await deleteHomepageHeroImage(image, supabase);
+      setHeroImages((prev) => prev.filter((item) => item.id !== image.id));
+      setSaveMsg('hero', { type: 'success', text: 'Image removed.' });
+    } catch (e: any) {
+      setSaveMsg('hero', { type: 'error', text: e.message || 'Could not remove image.' });
+    }
+  }
+
+  async function moveHeroImage(index: number, direction: -1 | 1) {
+    const next = [...heroImages];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setHeroImages(next);
+    try {
+      for (let i = 0; i < next.length; i++) await updateHomepageHeroImage(next[i].id, { display_order: i + 1 }, supabase);
+    } catch (e: any) {
+      setSaveMsg('hero', { type: 'error', text: e.message || 'Could not reorder images.' });
+      await loadAll();
+    }
+  }
+
   async function saveHero() {
     setSaving((s) => ({ ...s, hero: true }));
-    let committed: Awaited<ReturnType<typeof heroImg.commit>> | null = null;
     try {
-      committed = await heroImg.commit((blob) => uploadHomepageImage(blob, 'hero', supabase));
-      const image_url = committed.url;
+      const image_url = hero.image_url || '';
+      for (const file of newHeroFiles) {
+        const nextOrder = heroImages.length + 1;
+        const savedImage = await addHomepageHeroImage(file, nextOrder, supabase);
+        setHeroImages((prev) => [...prev, savedImage]);
+      }
       const payload = { id: 1, ...hero, image_url, updated_at: new Date().toISOString() };
       const { error } = await supabase.from('homepage_hero').upsert(payload);
-      if (error) {
-        await committed.abandonUpload();
-        throw error;
-      }
-      await committed.finish();
+      if (error) throw error;
       setHero((h: any) => ({ ...h, image_url }));
+      setNewHeroFiles([]);
       setSaveMsg('hero', { type: 'success', text: 'Hero section saved.' });
     } catch (e: any) {
       setSaveMsg('hero', { type: 'error', text: e.message });
@@ -234,7 +289,7 @@ if (toSave.length) {
       return [...prev, { id: `new-${productId}`, product_id: productId, section_key: sectionKey, display_order: prev.length + 1, is_enabled: on }];
     });
   }
-  async function saveProductSection(sectionKey: 'featured_products' | 'best_sellers', patch: Record<string, any>): Promise<boolean> {
+  async function saveProductSection(sectionKey: 'featured_products' | 'best_sellers', patch: Record<string, any>) {
     setSaving((s) => ({ ...s, [sectionKey]: true }));
     try {
       const sec = section(sectionKey);
@@ -253,13 +308,18 @@ if (toSave.length) {
       }
       await loadAll();
       setSaveMsg(sectionKey, { type: 'success', text: 'Section saved.' });
-      return true;
     } catch (e: any) {
       setSaveMsg(sectionKey, { type: 'error', text: e.message });
-      return false;
     } finally {
       setSaving((s) => ({ ...s, [sectionKey]: false }));
     }
+  }
+
+  function handleBsFile(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setBsFile(f);
+    setBsPreview(URL.createObjectURL(f));
   }
 
   async function saveSimpleSection(key: string, patch: Record<string, any>) {
@@ -308,20 +368,35 @@ if (toSave.length) {
               <Msg msg={msg.hero} />
               <div className="space-y-4 pt-4">
                 <div>
-                  <ImageField
-                    label="Hero image"
-                    value={heroImg.preview}
-                    onPick={heroImg.pick}
-                    onRemove={heroImg.remove}
-                    aspect={4 / 3}
-                    aspectOptions={[{ label: '4:3', value: 4 / 3 }, { label: '16:9', value: 16 / 9 }, { label: 'Square', value: 1 }, { label: 'Original', value: null }]}
-                    maxSize={1600}
-                    pending={heroImg.dirty}
-                    deleteMessage="The hero image will be removed when you save this section."
-                  />
-                  <label className="flex items-center gap-2 text-sm mt-3">
-                    <Toggle on={hero.show_image ?? true} onChange={(v) => setHero((h: any) => ({ ...h, show_image: v }))} /> Show image
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Hero image</label>
+                  <p className="text-xs text-gray-500 mb-2">Upload up to 5 images. They will appear as a rotating carousel on the homepage.</p>
+                  {heroImages.length === 0 && hero.image_url && <div className="mb-3"><p className="text-xs text-gray-500 mb-2">Your existing single hero image is retained as a fallback until you add carousel images.</p><img src={hero.image_url} alt="Existing hero image" className="w-full max-h-40 object-cover rounded-lg" /></div>}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    {heroImages.map((image, index) => (
+                      <div key={image.id} className="border rounded-lg p-2 space-y-2">
+                        <img src={image.image_url} alt={`Hero slide ${index + 1}`} className="w-full h-36 object-cover rounded" />
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                          <span>Image {index + 1}</span>
+                          <div className="flex gap-1">
+                            <button type="button" disabled={index === 0} onClick={() => moveHeroImage(index, -1)} className="px-2 py-1 border rounded disabled:opacity-40" aria-label="Move image up">↑</button>
+                            <button type="button" disabled={index === heroImages.length - 1} onClick={() => moveHeroImage(index, 1)} className="px-2 py-1 border rounded disabled:opacity-40" aria-label="Move image down">↓</button>
+                            <button type="button" onClick={() => removeHeroImage(image)} className="px-2 py-1 border border-red-200 text-red-600 rounded">Remove</button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    {newHeroFiles.map((file, index) => (
+                      <div key={`${file.name}-${index}`} className="border rounded-lg p-2 space-y-2">
+                        <img src={URL.createObjectURL(file)} alt={file.name} className="w-full h-36 object-cover rounded" />
+                        <div className="flex items-center justify-between text-sm"><span className="truncate">New: {file.name}</span><button type="button" onClick={() => setNewHeroFiles((prev) => prev.filter((_, i) => i !== index))} className="text-red-600">Remove</button></div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input type="file" accept="image/*" multiple disabled={heroImages.length + newHeroFiles.length >= 5} onChange={handleMultipleHeroFiles} />
+                    <span className="text-xs text-gray-500">{heroImages.length + newHeroFiles.length}/5 images</span>
+                    <label className="flex items-center gap-2 text-sm"><Toggle on={hero.show_image ?? true} onChange={(v) => setHero((h: any) => ({ ...h, show_image: v }))} /> Show image</label>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Main heading</label>
@@ -467,16 +542,9 @@ if (toSave.length) {
                 </div>
                 {!isFeatured && (
                   <div>
-                    <ImageField
-                      label="Best sellers image"
-                      value={bsImg.preview}
-                      onPick={bsImg.pick}
-                      onRemove={bsImg.remove}
-                      aspect={4 / 3}
-                      aspectOptions={[{ label: '4:3', value: 4 / 3 }, { label: '16:9', value: 16 / 9 }, { label: 'Square', value: 1 }, { label: 'Original', value: null }]}
-                      maxSize={1400}
-                      pending={bsImg.dirty}
-                    />
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Best Sellers image</label>
+                    {bsPreview && <img src={bsPreview} alt="Best sellers preview" className="w-full max-h-40 object-cover rounded-lg mb-2" />}
+                    <input type="file" accept="image/*" onChange={handleBsFile} />
                   </div>
                 )}
                 <button
@@ -489,21 +557,13 @@ if (toSave.length) {
                     const view_all_text = (document.getElementById(`${s.section_key}-vatext`) as HTMLInputElement).value;
                     const view_all_link = (document.getElementById(`${s.section_key}-valink`) as HTMLInputElement).value;
                     let content: any = { display_mode, count, view_all_text, view_all_link };
-                    let committed: Awaited<ReturnType<typeof bsImg.commit>> | null = null;
-                    try {
-                      if (!isFeatured) {
-                        committed = await bsImg.commit((blob) => uploadHomepageImage(blob, 'bestsellers', supabase));
-                        content.image_url = committed.url;
-                      }
-                      const ok = await saveProductSection(s.section_key as any, { title, subtitle, content });
-                      if (committed) {
-                        if (ok) await committed.finish();
-                        else await committed.abandonUpload();
-                      }
-                    } catch (e: any) {
-                      if (committed) await committed.abandonUpload();
-                      setSaveMsg(s.section_key, { type: 'error', text: e.message });
+                    if (!isFeatured) {
+                      let image_url = sec?.content?.image_url || '';
+                      if (bsFile) image_url = await uploadHomepageImage(bsFile, 'bestsellers', supabase);
+                      content.image_url = image_url;
+                      setBsFile(null);
                     }
+                    saveProductSection(s.section_key as any, { title, subtitle, content });
                   }}
                   className="flex items-center gap-2 rounded-lg bg-blue-600 text-white px-5 py-2.5 font-medium hover:bg-blue-700 disabled:opacity-60"
                 >
