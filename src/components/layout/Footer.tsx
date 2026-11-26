@@ -7,6 +7,7 @@ import {
   Twitter,
   Instagram,
   Youtube,
+  Globe,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getSettings } from '../../lib/settings';
@@ -28,7 +29,7 @@ export function Footer() {
           .select('*')
           .eq('id', 1)
           .maybeSingle(),
-      ]);
+      ]);          
 
       if (!mounted) return;
 
@@ -74,7 +75,13 @@ export function Footer() {
     siteNav?.footer_copyright ||
     `© ${currentYear} ${storeName}. All rights reserved.`;
   const developerText =
-    siteNav?.footer_developer_text || 'Website Development & Maintenance';
+    'Designed & Developed by Debarchan Upadhaya. Need a website for your business';
+  const developerPhone = siteNav?.footer_developer_phone || '+91 9395392986';
+  const developerEmail =
+    siteNav?.footer_developer_email || 'debarchan2000005@gmail.com';
+  const developerUrl =
+    siteNav?.footer_developer_url ||
+    'https://portfolio-three-xi-1u6mrxdtmp.vercel.app/';
 
   return (
     <footer className="bg-gray-900 text-gray-300">
@@ -203,49 +210,39 @@ export function Footer() {
         <div className="container-custom py-6">
           <div className="text-center space-y-2">
             <p>{copyright}</p>
-            {(developerText ||
-              siteNav?.footer_developer_phone ||
-              siteNav?.footer_developer_email) && (
-              <p className="text-gray-500">
-                {developerText &&
-                  (siteNav?.footer_developer_url ? (
-                    <a
-                      href={siteNav.footer_developer_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:text-white transition"
-                    >
-                      {developerText}
-                    </a>
-                  ) : (
-                    developerText
-                  ))}
+            <div className="text-gray-500 space-y-2">
+              <p>{developerText}</p>
 
-                {siteNav?.footer_developer_phone && (
-                  <>
-                    {developerText && " | "}
-                    <a
-                      href={`tel:${siteNav.footer_developer_phone}`}
-                      className="hover:text-white transition"
-                    >
-                      {siteNav.footer_developer_phone}
-                    </a>
-                  </>
-                )}
-
-                {siteNav?.footer_developer_email && (
-                  <>
-                    {(developerText || siteNav?.footer_developer_phone) && " | "}
-                    <a
-                      href={`mailto:${siteNav.footer_developer_email}`}
-                      className="hover:text-white transition"
-                    >
-                      {siteNav.footer_developer_email}
-                    </a>
-                  </>
-                )}
+              <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                <span>Call or email at -</span>
+                <a
+                  href={`tel:${developerPhone.replace(/[^+\d]/g, '')}`}
+                  className="inline-flex items-center gap-1.5 hover:text-white transition"
+                  aria-label={`Call ${developerPhone}`}
+                >
+                  <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                  {developerPhone}
+                </a>
+                <a
+                  href={`mailto:${developerEmail}`}
+                  className="inline-flex items-center gap-1.5 hover:text-white transition"
+                  aria-label={`Email ${developerEmail}`}
+                >
+                  <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                  {developerEmail}
+                </a>
+                <a
+                  href={developerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-white transition"
+                  aria-label="Visit developer portfolio"
+                >
+                  <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                  Visit Developer's Portfolio
+                </a>
               </p>
-            )}
+            </div>
           </div>
         </div>
       </div>
