@@ -21,6 +21,7 @@ import { AdminLayout } from "./admin/layouts/AdminLayout";
 import { OrdersPage } from "./admin/pages/OrdersPage";
 import { ReviewsPage } from "./admin/pages/ReviewsPage";
 import { SettingsPage } from "./admin/pages/SettingsPage";
+import { AnalyticsPage } from "./admin/pages/AnalyticsPage";
 import { ForgotPasswordPage } from "./admin/pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./admin/pages/ResetPasswordPage";
 import { PaymentPage } from "./pages/PaymentPage";
@@ -99,6 +100,10 @@ function App() {
   <Route
     path="settings"
     element={<SettingsPage />}
+  />
+  <Route
+    path="analytics"
+    element={<AnalyticsPage />}
   />
   <Route
   path="invoice-management"

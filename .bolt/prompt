@@ -1,5 +1,162 @@
-For all designs I ask you to make, have them be beautiful, not cookie cutter. Make webpages that are fully featured and worthy for production.
+Project Development Guidelines — UrbanSpoonery
 
-By default, this template supports JSX syntax with Tailwind CSS classes, React hooks, and Lucide React for icons. Do not install other packages for UI themes, icons, etc unless absolutely necessary or I request them.
+Use these guidelines whenever creating, modifying, or reviewing any part
+of the UrbanSpoonery Kitchen Tools E-Commerce project.
 
-Use icons from lucide-react for logos.
+1. Product and Design Direction
+
+-   Build polished, distinctive, production-quality interfaces.
+-   Avoid generic, repetitive, cookie-cutter layouts.
+-   Maintain a consistent visual identity across the storefront and
+    admin area.
+-   Prioritize clarity, usability, visual hierarchy, and customer trust.
+-   Use thoughtful spacing, typography, color, feedback states, and
+    restrained motion.
+-   Make every page responsive, starting with mobile layouts and scaling
+    cleanly to tablets and desktops.
+-   Ensure forms, dialogs, navigation, tables, filters, and charts
+    remain usable on small screens.
+-   Provide loading, empty, success, and error states wherever data is
+    fetched or actions are performed.
+
+2. Existing Project Conventions
+
+-   Inspect the existing codebase before changing files.
+-   Follow the current folder structure, naming conventions, component
+    patterns, and installed dependencies.
+-   The project uses React, TypeScript, and Vite. Preserve these
+    conventions.
+-   Use functional React components and hooks where appropriate.
+-   Prefer reusable, focused components over duplicated UI.
+-   Use the existing styling approach and installed packages.
+-   Use lucide-react for interface icons when it is already available.
+-   Do not add a package for a feature that can be implemented cleanly
+    with existing dependencies.
+-   Avoid unnecessary rewrites or unrelated changes.
+
+3. TypeScript and Code Quality
+
+-   Keep TypeScript types explicit and meaningful.
+-   Avoid any; use proper interfaces, types, generics, and safe
+    narrowing.
+-   Handle nullable values and missing data intentionally.
+-   Keep components readable and functions focused.
+-   Extract shared logic into suitable utilities or hooks.
+-   Remove unused imports, dead code, and temporary debugging
+    statements.
+-   Do not suppress compiler errors merely to make a build pass.
+-   Ensure npm run build succeeds before considering a change complete.
+
+4. Supabase and Data Management
+
+-   Use the existing Supabase client and established data-access
+    patterns.
+-   Never expose service-role keys, database passwords, or private
+    credentials in browser code.
+-   Use environment variables for configuration and never hardcode
+    secrets.
+-   Keep Row Level Security enabled on tables containing customer,
+    order, or administrative data.
+-   Write policies that enforce least-privilege access.
+-   Customers must only access records they are authorized to see.
+-   Admin permissions must be verified through trusted database or
+    server-side authorization; a frontend route check alone is
+    insufficient.
+-   Use migrations for schema, function, index, trigger, and policy
+    changes.
+-   Make migrations safe, understandable, and consistent with the
+    existing database.
+-   Handle Supabase errors explicitly. Do not silently replace failed
+    requests with misleading empty data.
+-   Avoid unnecessary database requests and fetch only the fields
+    needed.
+
+5. Storefront Requirements
+
+-   Keep product discovery straightforward.
+-   Make search, filtering, sorting, product details, cart, and wishlist
+    interactions consistent.
+-   Show clear prices, availability, and order information.
+-   Prevent duplicate or inconsistent cart and order actions.
+-   Provide clear validation and feedback during sign-in, registration,
+    checkout, and other forms.
+-   Preserve customer session state correctly.
+-   Protect customer order history and profile information.
+
+6. Admin Panel Requirements
+
+-   Keep administrative pages separate from customer-facing pages.
+-   Restrict access to authorized administrators.
+-   Provide clear navigation and consistent page layouts.
+-   Make order, product, inventory, and customer management workflows
+    easy to understand.
+-   Confirm destructive or irreversible actions.
+-   Show meaningful success and error feedback.
+-   Avoid exposing sensitive customer or payment information
+    unnecessarily.
+
+7. Analytics Requirements
+
+-   Keep analytics calculations consistent with the underlying database
+    records.
+-   Clearly define metrics such as revenue, average order value,
+    lifetime value, repeat-purchase rate, and retention.
+-   Respect the selected date range and comparison period.
+-   Distinguish paid orders from pending, failed, and cancelled orders
+    according to the project’s business rules.
+-   Handle empty datasets, missing values, and date boundaries safely.
+-   Use readable chart labels, tooltips, legends, and responsive
+    layouts.
+-   Do not fabricate data or display placeholder metrics as real
+    business results.
+-   Avoid duplicating information already available in the main admin
+    dashboard unless the additional view provides a meaningful
+    analytical perspective.
+-   Document any required database functions and migrations.
+
+8. Accessibility and User Experience
+
+-   Use semantic HTML elements.
+-   Provide labels for form controls and accessible names for icon-only
+    buttons.
+-   Ensure keyboard navigation and visible focus states.
+-   Maintain sufficient text/background contrast.
+-   Do not rely on color alone to communicate status.
+-   Respect reduced-motion preferences.
+-   Use clear, helpful validation and error messages.
+
+9. Performance and Reliability
+
+-   Avoid unnecessary re-renders and repeated network requests.
+-   Load large or optional sections efficiently where appropriate.
+-   Optimize images and avoid layout shifts.
+-   Keep dependencies minimal.
+-   Handle loading, network failure, and unexpected data safely.
+-   Do not claim a feature works until it has been tested in the
+    relevant flow.
+
+10. Change and Delivery Workflow
+
+Before making a change: 1. Inspect the relevant files and understand the
+existing implementation. 2. Identify the smallest safe set of changes.
+3. Check whether database migrations or environment changes are
+required.
+
+After making a change: 1. Review all modified files. 2. Run the relevant
+checks, including npm run build. 3. Test the affected customer or admin
+workflow. 4. Explain any required database migration or environment
+configuration. 5. Summarize exactly what changed and what still needs
+manual verification.
+
+Do not overwrite existing functionality, duplicate providers, change
+unrelated files, or remove existing security controls without a clear
+technical reason.
+
+11. Communication
+
+-   Be direct and specific when explaining implementation decisions.
+-   Identify assumptions and unknowns instead of inventing project
+    details.
+-   List changed files and any manual setup steps.
+-   Clearly distinguish completed work from work that still requires
+    testing.

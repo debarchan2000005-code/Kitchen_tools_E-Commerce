@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
+  BarChart3,
   ChevronDown,
   FolderTree,
   Globe,
@@ -215,6 +216,17 @@ export function Sidebar({ collapsed, mobileOpen, onNavigate }: SidebarProps) {
               >
                 <Settings size={20} className="flex-shrink-0" />
                 <span className={cx("whitespace-nowrap", labelClass)}>Settings</span>
+              </NavLink>
+            </li>
+            <li>
+              <NavLink
+                to="/admin/analytics"
+                onClick={onNavigate}
+                title={collapsed ? "Analytics" : undefined}
+                className={({ isActive }) => linkClass(isActive)}
+              >
+                <BarChart3 size={20} className="flex-shrink-0" />
+                <span className={cx("whitespace-nowrap", labelClass)}>Analytics</span>
               </NavLink>
             </li>
           </ul>
